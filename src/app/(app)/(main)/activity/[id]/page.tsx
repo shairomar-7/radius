@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/require";
 import { getActivity, homeOf } from "@/lib/app/activities";
 import { fmtDay, fmtTime, plural } from "@/lib/app/format";
-import { fmtMiles } from "@/lib/app/geo";
+import { fmtApprox, fmtWalk, walkingRoute } from "@/lib/app/walking";
 import { Avatar, Icon, Stars } from "@/components/app/ui";
 import { CategoryCover } from "@/components/app/ActivityCard";
 import ActionBar from "./ActionBar";
@@ -14,8 +14,11 @@ export const dynamic = "force-dynamic";
 export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
-  const a = await getActivity(id, user.id, homeOf(user));
+  const home = homeOf(user);
+  const a = await getActivity(id, user.id, home);
   if (!a) notFound();
+  // Real walking route along streets (FOSSGIS OSRM); falls back to a clearly-labelled estimate.
+  const walk = home ? await walkingRoute(home, a) : null;
 
   const shown = a.attendees.slice(0, 5);
   const extra = a.attendees.length - shown.length;
@@ -34,6 +37,11 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
       <div className="detail-body">
         <div className="eyebrow">{a.category}</div>
         <h1>{a.title}</h1>
+        {home && (
+          <p className={`walk-line ${walk ? "" : "approx"}`} data-testid="walk-line">
+            <span aria-hidden>🚶</span> {walk ? `${fmtWalk(walk)} from home` : fmtApprox(home, a)}
+          </p>
+        )}
         {a.myStatus === "host" && <div className="going-pill"><Icon name="host" size={14} /> You’re hosting</div>}
         {a.myStatus === "going" && <div className="going-pill"><Icon name="check" size={14} /> You’re going</div>}
         {a.myStatus === "requested" && <div className="going-pill pending-pill"><Icon name="lock" size={14} /> Request pending</div>}
@@ -61,7 +69,6 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
               <strong>{a.venue}</strong>
               <span>
                 {a.address} · {a.neighborhood}
-                {a.distanceMi !== null ? ` · ${fmtMiles(a.distanceMi)} from home` : ""}
               </span>
             </div>
             <span className="round-next"><Icon name="chevron" size={16} /></span>

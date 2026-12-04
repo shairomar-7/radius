@@ -108,7 +108,13 @@ async def run(viewport, label, mobile=False):
         await expect(pg.locator(".sticky-action button")).to_have_text("RSVP")
         await expect(pg.locator(".bottom-nav")).to_have_count(0)
         await expect(pg.locator(".person-chip")).to_have_count(5)
-        await expect(pg.locator(".info-link")).to_contain_text("mi from home")
+        # Walking distance under the title: real route if the router answers, else a labelled estimate
+        walk = pg.locator("[data-testid=walk-line]")
+        await expect(walk).to_be_visible()
+        txt = await walk.inner_text()
+        assert ("walk ·" in txt and "from home" in txt) or "straight line" in txt, txt
+        if "EXPECT_WALK" in __import__("os").environ:
+            assert "0.62 mi walk · 12 min from home" in txt, txt
         await expect(pg.locator(".host-card")).to_contain_text("Sam Lopez")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-detail.png")
         await pg.click(".floating-back")
