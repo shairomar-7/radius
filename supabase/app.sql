@@ -116,3 +116,87 @@ $$;
 
 revoke all on function public.app_profile_stats(uuid) from public, anon, authenticated;
 grant execute on function public.app_profile_stats(uuid) to service_role;
+
+-- ============================================================================
+-- Step 3: joining. All three functions lock the activity row (FOR UPDATE), so
+-- capacity checks and writes are atomic: two people can't take the last spot.
+-- They return {ok, status} or {ok:false, error} instead of raising.
+-- ============================================================================
+
+-- RSVP (open events) or request to join (approval events).
+create or replace function public.app_join(p_user uuid, p_activity uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  a activities%rowtype;
+  cur text;
+  going int;
+  next_status text;
+begin
+  select * into a from activities where id = p_activity for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  if a.host_id = p_user then return jsonb_build_object('ok', false, 'error', 'own_activity'); end if;
+  if a.status <> 'open' or a.starts_at <= now() then return jsonb_build_object('ok', false, 'error', 'closed'); end if;
+
+  select status into cur from attendances where activity_id = p_activity and user_id = p_user;
+  if cur in ('going', 'requested') then return jsonb_build_object('ok', true, 'status', cur); end if; -- idempotent
+  if cur = 'declined' then return jsonb_build_object('ok', false, 'error', 'declined'); end if;
+
+  if a.join_mode = 'request' then
+    next_status := 'requested';
+  else
+    select count(*) into going from attendances where activity_id = p_activity and status = 'going';
+    if going >= a.capacity then return jsonb_build_object('ok', false, 'error', 'full'); end if;
+    next_status := 'going';
+  end if;
+
+  insert into attendances (activity_id, user_id, status) values (p_activity, p_user, next_status)
+  on conflict (activity_id, user_id) do update set status = excluded.status, updated_at = now();
+  return jsonb_build_object('ok', true, 'status', next_status);
+end $$;
+
+-- Cancel an RSVP or withdraw a request (before the activity starts).
+create or replace function public.app_leave(p_user uuid, p_activity uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  a activities%rowtype;
+  n int;
+begin
+  select * into a from activities where id = p_activity for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  if a.starts_at <= now() then return jsonb_build_object('ok', false, 'error', 'closed'); end if;
+  update attendances set status = 'cancelled', updated_at = now()
+   where activity_id = p_activity and user_id = p_user and status in ('going', 'requested');
+  get diagnostics n = row_count;
+  if n = 0 then return jsonb_build_object('ok', false, 'error', 'not_joined'); end if;
+  return jsonb_build_object('ok', true, 'status', 'cancelled');
+end $$;
+
+-- Host approves (→ going, if there's room) or declines a pending request.
+create or replace function public.app_decide(p_host uuid, p_activity uuid, p_user uuid, p_approve boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  a activities%rowtype;
+  cur text;
+  going int;
+begin
+  select * into a from activities where id = p_activity for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  if a.host_id <> p_host then return jsonb_build_object('ok', false, 'error', 'not_host'); end if;
+  if a.status <> 'open' or a.starts_at <= now() then return jsonb_build_object('ok', false, 'error', 'closed'); end if;
+  select status into cur from attendances where activity_id = p_activity and user_id = p_user for update;
+  if cur is distinct from 'requested' then return jsonb_build_object('ok', false, 'error', 'not_pending'); end if;
+  if p_approve then
+    select count(*) into going from attendances where activity_id = p_activity and status = 'going';
+    if going >= a.capacity then return jsonb_build_object('ok', false, 'error', 'full'); end if;
+  end if;
+  update attendances set status = case when p_approve then 'going' else 'declined' end, updated_at = now()
+   where activity_id = p_activity and user_id = p_user;
+  return jsonb_build_object('ok', true, 'status', case when p_approve then 'going' else 'declined' end);
+end $$;
+
+revoke all on function public.app_join(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.app_leave(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.app_decide(uuid, uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.app_join(uuid, uuid) to service_role;
+grant execute on function public.app_leave(uuid, uuid) to service_role;
+grant execute on function public.app_decide(uuid, uuid, uuid, boolean) to service_role;

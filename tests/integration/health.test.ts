@@ -9,6 +9,7 @@ describe.skipIf(!hasDb)("setup health check", () => {
     expect(res.status, JSON.stringify(body)).toBe(200);
     expect(body.ok).toBe(true);
     expect(body.demo_account).toBe("ok");
+    expect(body.join_functions).toBe("ok");
     expect(String(body.users)).toMatch(/^ok/);
     expect(JSON.stringify(body)).not.toMatch(/scrypt|password_hash/); // never leaks secrets
   });

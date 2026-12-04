@@ -152,3 +152,42 @@ describe("sorting", () => {
     expect(SORTS.map((s) => s.key)).toEqual(["soonest", "closest", "rating", "popular", "spots", "newest"]);
   });
 });
+
+import { groupMine } from "@/lib/app/activity-shape";
+import { resultMessage } from "@/lib/app/rsvp-shape";
+
+describe("My Activities grouping", () => {
+  it("splits by my status, soonest first, and totals pending requests", () => {
+    const g = groupMine([
+      item({ id: "h1", myStatus: "host", requests: 2, startsAt: "2026-12-06T00:00:00Z" }),
+      item({ id: "h2", myStatus: "host", requests: 0, startsAt: "2026-12-05T00:00:00Z" }),
+      item({ id: "g1", myStatus: "going" }),
+      item({ id: "r1", myStatus: "requested" }),
+      item({ id: "x", myStatus: null }),
+      item({ id: "d1", myStatus: "declined" }),
+    ]);
+    expect(g.hosting.map((a) => a.id)).toEqual(["h2", "h1"]);
+    expect(g.toReview.map((a) => a.id)).toEqual(["h1"]);
+    expect(g.pendingRequests).toBe(2);
+    expect(g.going.map((a) => a.id)).toEqual(["g1"]);
+    expect(g.requested.map((a) => a.id)).toEqual(["r1"]);
+    expect(g.declined.map((a) => a.id)).toEqual(["d1"]);
+  });
+});
+
+describe("join/leave/decide messages", () => {
+  it("confirms success in plain language", () => {
+    expect(resultMessage("join", { ok: true, status: "going" }, { day: "Friday" })).toBe("You’re in! See you Friday.");
+    expect(resultMessage("join", { ok: true, status: "requested" }, { hostFirst: "Inés" })).toBe("Request sent. Inés will review it.");
+    expect(resultMessage("leave", { ok: true, status: "cancelled" })).toMatch(/released/);
+    expect(resultMessage("approve", { ok: true }, { person: "Maya" })).toBe("Maya is in. We’ll let them know.");
+    expect(resultMessage("decline", { ok: true }, { person: "Maya" })).toMatch(/^Request declined/);
+  });
+  it("explains every failure", () => {
+    expect(resultMessage("join", { ok: false, error: "full" })).toMatch(/last spot/);
+    expect(resultMessage("approve", { ok: false, error: "full" })).toMatch(/no room/);
+    for (const e of ["closed", "declined", "own_activity", "not_joined", "not_host", "not_pending", "not_found", "error"] as const) {
+      expect(resultMessage("join", { ok: false, error: e }).length).toBeGreaterThan(10);
+    }
+  });
+});

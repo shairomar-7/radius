@@ -21,6 +21,10 @@ export async function GET() {
     const fn = await supa.rpc("app_profile_stats", { p_user: "00000000-0000-0000-0000-000000000000" });
     out.profile_function = fn.error ? `MISSING or error: ${fn.error.message} — run supabase/app.sql` : "ok";
     if (fn.error) ok = false;
+    // Joining functions (Step 3): calling with an unknown activity is harmless and returns not_found.
+    const join = await supa.rpc("app_join", { p_user: "00000000-0000-0000-0000-000000000000", p_activity: "00000000-0000-0000-0000-000000000000" });
+    out.join_functions = join.error ? `MISSING or error: ${join.error.message} — re-run supabase/app.sql` : "ok";
+    if (join.error) ok = false;
   } catch (e) {
     ok = false;
     out.connection = `error: ${e instanceof Error ? e.message : String(e)}`;

@@ -7,6 +7,8 @@ import { fmtApprox, fmtWalk, walkingRoute } from "@/lib/app/walking";
 import { Avatar, Icon, Stars } from "@/components/app/ui";
 import { CategoryCover } from "@/components/app/ActivityCard";
 import ActionBar from "./ActionBar";
+import Requests from "./Requests";
+import { ToastProvider } from "./Toast";
 import DetailMap from "./DetailMap";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +27,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.venue}, ${a.address}, ${a.neighborhood}, NY`)}`;
 
   return (
+    <ToastProvider>
     <main className="detail-screen">
       <div className="detail-hero">
         <CategoryCover category={a.category} className="detail-cover" />
@@ -124,23 +127,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           )}
         </section>
 
-        {a.myStatus === "host" && a.requesters.length > 0 && (
-          <section className="going-section">
-            <div className="section-title">
-              <h2>Requests to join</h2>
-              <span>{plural(a.requesters.length, "request")}</span>
-            </div>
-            <ul className="request-list">
-              {a.requesters.map((p) => (
-                <li key={p.id} className="request-row">
-                  <Avatar name={p.name} hue={p.hue} size={36} />
-                  <strong>{p.name}</strong>
-                  <span className="muted-sm">Approve in Step 3</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {a.myStatus === "host" && a.requesters.length > 0 && <Requests activityId={a.id} people={a.requesters} spotsLeft={a.spotsLeft} />}
 
         <section className="where-section">
           <h2>Where</h2>
@@ -150,5 +137,6 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
 
       <ActionBar a={a} />
     </main>
+    </ToastProvider>
   );
 }

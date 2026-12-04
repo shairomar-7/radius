@@ -222,3 +222,26 @@ export function sortActivities(items: ActivityItem[], key: SortKey): ActivityIte
   };
   return [...items].sort((a, b) => cmp[key](a, b) || bySoonest(a, b));
 }
+
+export interface MyActivities {
+  toReview: ActivityItem[]; // hosting, with pending requests
+  hosting: ActivityItem[];
+  going: ActivityItem[];
+  requested: ActivityItem[];
+  declined: ActivityItem[];
+  pendingRequests: number; // total across hosted activities
+}
+
+/** Split the viewer's upcoming activities into My Activities sections (each soonest first). */
+export function groupMine(items: ActivityItem[]): MyActivities {
+  const s = sortActivities(items, "soonest");
+  const hosting = s.filter((a) => a.myStatus === "host");
+  return {
+    toReview: hosting.filter((a) => a.requests > 0),
+    hosting,
+    going: s.filter((a) => a.myStatus === "going"),
+    requested: s.filter((a) => a.myStatus === "requested"),
+    declined: s.filter((a) => a.myStatus === "declined"),
+    pendingRequests: hosting.reduce((n, a) => n + a.requests, 0),
+  };
+}
