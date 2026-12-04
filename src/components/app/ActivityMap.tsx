@@ -16,6 +16,8 @@ type Pin = Pick<ActivityItem, "id" | "title" | "category" | "startsAt" | "venue"
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+export const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
 export interface Home {
   lat: number;
   lng: number;
@@ -60,10 +62,10 @@ export default function ActivityMap({
       [b.south + 0.004, b.west + 0.003],
       [b.north - 0.002, b.east - 0.002],
     ]);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    // OpenStreetMap's standard tiles: free, no API key (attribution required). Softened via CSS.
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      subdomains: "abcd",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => {

@@ -137,3 +137,5 @@ a.info-row.info-link { color: inherit; text-decoration: none; }
 .home-pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--white); border: 3px solid var(--sage-dark); font-size: 16px; box-shadow: 0 4px 12px rgba(30,45,35,.3); }
 .dist { color: var(--sage-dark); font-weight: 700; }
 .farther-hint { text-align: center; color: var(--muted); font-size: 11px; padding: 6px 12px 4px; }
+/* soften OSM's bright default palette to sit with the sage/cream design */
+.activity-map .leaflet-tile-pane { filter: saturate(0.55) contrast(0.95) brightness(1.04) sepia(0.08); }
