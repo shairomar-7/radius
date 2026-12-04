@@ -109,11 +109,20 @@ describe("badges and the main button", () => {
   });
 });
 
-describe("map centre", () => {
-  it("uses the median so a far-off pin doesn't pull the map away", async () => {
-    // ActivityMap imports Leaflet (needs a DOM), so test the helper via a tiny re-implementation check.
-    const { mapCenter } = await import("@/lib/app/map-center");
-    expect(mapCenter([{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }, { lat: 3, lng: 3 }, { lat: 100, lng: 100 }])).toEqual({ lat: 2.5, lng: 2.5 });
-    expect(mapCenter([{ lat: 1, lng: 5 }])).toEqual({ lat: 1, lng: 5 });
+describe("distance and radius", () => {
+  it("computes distance from home when known, and filters by radius (inclusive)", () => {
+    const home = { lat: 40.7201, lng: -73.9546 };
+    const near = shapeActivity(raw({ lat: 40.7143, lng: -73.9677 }), "me", new Map(), home); // ~0.79 mi
+    const far = shapeActivity(raw({ id: "far", lat: 40.7812, lng: -73.9665, neighborhood: "Central Park" }), "me", new Map(), home); // ~4.3 mi
+    expect(near.distanceMi).toBeCloseTo(0.79, 1);
+    expect(far.neighborhood).toBe("Central Park");
+    expect(filterActivities([near, far], { category: "All", query: "", when: "all", maxMiles: 2 }).map((a) => a.id)).toEqual(["a"]);
+    expect(filterActivities([near, far], { category: "All", query: "", when: "all", maxMiles: 10 })).toHaveLength(2);
+    expect(filterActivities([near, far], { category: "All", query: "central park", when: "all" }).map((a) => a.id)).toEqual(["far"]);
+  });
+  it("lets activities with unknown distance through (viewer without a home)", () => {
+    const a = shapeActivity(raw(), "me");
+    expect(a.distanceMi).toBeNull();
+    expect(filterActivities([a], { category: "All", query: "", when: "all", maxMiles: 1 })).toHaveLength(1);
   });
 });

@@ -17,7 +17,8 @@ export type PlaceKind =
   | "bowling"
   | "bar"
   | "kitchen"
-  | "bookstore";
+  | "bookstore"
+  | "plaza"; // paved park plaza with tables (e.g. Washington Square's chess tables)
 
 export interface Place {
   key: string;
@@ -26,6 +27,7 @@ export interface Place {
   kind: PlaceKind;
   lat: number;
   lng: number;
+  neighborhood?: string; // defaults to Williamsburg
 }
 
 export const PLACES: Place[] = [
@@ -60,7 +62,19 @@ export const PLACES: Place[] = [
   { key: "books-bedford", name: "Bookstore on Bedford Ave", address: "Bedford Ave & N 8th St", kind: "bookstore", lat: 40.7187, lng: -73.9569 },
 ];
 
-export const PLACE_BY_KEY = new Map(PLACES.map((p) => [p.key, p]));
+/** Farther-out places (2–10 mi from home) so widening the radius reveals more. */
+export const NEARBY_PLACES: Place[] = [
+  { key: "fort-greene", name: "Fort Greene Park", address: "DeKalb Ave & Washington Park", kind: "lawn", lat: 40.6913, lng: -73.9757, neighborhood: "Fort Greene" },
+  { key: "wsp-chess", name: "Washington Square Park chess tables", address: "Washington Square S & Thompson St", kind: "plaza", lat: 40.7302, lng: -73.9982, neighborhood: "Greenwich Village" },
+  { key: "bbp-pier2", name: "Brooklyn Bridge Park, Pier 2", address: "150 Furman St", kind: "waterfront", lat: 40.6990, lng: -73.9990, neighborhood: "Brooklyn Heights" },
+  { key: "irving-square", name: "Irving Square Park", address: "Halsey St & Knickerbocker Ave", kind: "field", lat: 40.6935, lng: -73.9136, neighborhood: "Bushwick" },
+  { key: "long-meadow", name: "Prospect Park Long Meadow", address: "Prospect Park West & 9th St", kind: "field", lat: 40.6640, lng: -73.9700, neighborhood: "Park Slope" },
+  { key: "great-lawn", name: "Central Park Great Lawn", address: "Mid-Park at 81st St", kind: "lawn", lat: 40.7812, lng: -73.9665, neighborhood: "Central Park" },
+  { key: "astoria-track", name: "Astoria Park Track", address: "19th St & Ditmars Blvd", kind: "track", lat: 40.7799, lng: -73.9229, neighborhood: "Astoria" },
+  { key: "flushing-meadows", name: "Flushing Meadows Soccer Fields", address: "Meridian Rd, Flushing Meadows", kind: "field", lat: 40.7397, lng: -73.8408, neighborhood: "Flushing Meadows" },
+];
+
+export const PLACE_BY_KEY = new Map([...PLACES, ...NEARBY_PLACES].map((p) => [p.key, p]));
 
 /** Rough Williamsburg bounding box (used by tests and the map). */
 export const WILLIAMSBURG_BOUNDS = { south: 40.700, north: 40.727, west: -73.970, east: -73.934 };

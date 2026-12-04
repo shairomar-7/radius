@@ -18,9 +18,14 @@ export interface AppUser {
   avatar_hue: number;
   is_demo: boolean;
   created_at: string;
+  home_address: string | null;
+  home_lat: number | null;
+  home_lng: number | null;
+  search_radius_mi: number;
 }
 
-const USER_COLS = "id, email, display_name, bio, interests, home_neighborhood, avatar_hue, is_demo, created_at";
+const USER_COLS =
+  "id, email, display_name, bio, interests, home_neighborhood, avatar_hue, is_demo, created_at, home_address, home_lat, home_lng, search_radius_mi";
 
 export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 

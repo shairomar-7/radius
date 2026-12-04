@@ -3,6 +3,7 @@ import type { ActivityItem } from "@/lib/app/activity-shape";
 import { cardBadge } from "@/lib/app/activity-shape";
 import { categoryStyle } from "@/lib/app/categories";
 import { fmtTime } from "@/lib/app/format";
+import { fmtMiles } from "@/lib/app/geo";
 import { Avatar, Icon } from "./ui";
 
 export function CategoryCover({ category, className = "" }: { category: string; className?: string }) {
@@ -45,6 +46,8 @@ export default function ActivityCard({ a }: { a: ActivityItem }) {
         <div className="meta-line">
           <Icon name="pin" size={16} />
           {a.venue}
+          {a.neighborhood !== "Williamsburg" ? ` · ${a.neighborhood}` : ""}
+          {a.distanceMi !== null && <span className="dist"> · {fmtMiles(a.distanceMi)}</span>}
         </div>
         <div className="card-footer">
           <Avatar name={a.host.name} hue={a.host.hue} size={24} />

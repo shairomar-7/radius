@@ -117,3 +117,23 @@ a.info-row.info-link { color: inherit; text-decoration: none; }
 .request-row .muted-sm { margin-left: auto; }
 .where-section { border-top: 1px solid var(--line); padding: 24px 0 8px; }
 .sticky-action .primary-button { min-width: 140px; }
+
+/* ---- radius slider + home ---- */
+.discover-intro { padding-top: 26px; padding-bottom: 16px; }
+.discover-intro h1 { font-size: 30px; }
+.discover-intro h1 em { display: inline; }
+.discover-map-loading { height: 340px; }
+.map-wrap { margin: 16px 0 6px; }
+.radius-card { background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 13px 15px 10px; box-shadow: 0 6px 18px rgba(49,64,55,.05); }
+.radius-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; }
+.radius-top strong { color: var(--sage-dark); font-size: 14px; }
+.radius-count { color: var(--muted); font-size: 10.5px; font-weight: 600; }
+.radius-card input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 13px 0 7px; border-radius: 99px; outline: none;
+  background: linear-gradient(to right, var(--sage) 0, var(--sage) var(--fill), #e4e1d7 var(--fill), #e4e1d7 100%); }
+.radius-card input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--white); border: 3px solid var(--sage-dark); box-shadow: 0 3px 10px rgba(30,45,35,.25); cursor: grab; }
+.radius-card input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 3px solid var(--sage-dark); box-shadow: 0 3px 10px rgba(30,45,35,.25); cursor: grab; }
+.radius-card input[type=range]:focus-visible::-webkit-slider-thumb { outline: 3px solid rgba(79,111,96,.35); outline-offset: 2px; }
+.radius-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 9.5px; font-weight: 600; }
+.home-pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--white); border: 3px solid var(--sage-dark); font-size: 16px; box-shadow: 0 4px 12px rgba(30,45,35,.3); }
+.dist { color: var(--sage-dark); font-weight: 700; }
+.farther-hint { text-align: center; color: var(--muted); font-size: 11px; padding: 6px 12px 4px; }

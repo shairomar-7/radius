@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/require";
-import { getActivity } from "@/lib/app/activities";
+import { getActivity, homeOf } from "@/lib/app/activities";
 import { fmtDay, fmtTime, plural } from "@/lib/app/format";
+import { fmtMiles } from "@/lib/app/geo";
 import { Avatar, Icon, Stars } from "@/components/app/ui";
 import { CategoryCover } from "@/components/app/ActivityCard";
 import ActionBar from "./ActionBar";
@@ -13,12 +14,12 @@ export const dynamic = "force-dynamic";
 export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
-  const a = await getActivity(id, user.id);
+  const a = await getActivity(id, user.id, homeOf(user));
   if (!a) notFound();
 
   const shown = a.attendees.slice(0, 5);
   const extra = a.attendees.length - shown.length;
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.venue}, ${a.address}, Brooklyn, NY`)}`;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.venue}, ${a.address}, ${a.neighborhood}, NY`)}`;
 
   return (
     <main className="detail-screen">
@@ -58,7 +59,10 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
             <span className="info-icon peach"><Icon name="pin" /></span>
             <div>
               <strong>{a.venue}</strong>
-              <span>{a.address} · Williamsburg</span>
+              <span>
+                {a.address} · {a.neighborhood}
+                {a.distanceMi !== null ? ` · ${fmtMiles(a.distanceMi)} from home` : ""}
+              </span>
             </div>
             <span className="round-next"><Icon name="chevron" size={16} /></span>
           </a>

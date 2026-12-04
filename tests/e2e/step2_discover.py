@@ -6,6 +6,20 @@ from playwright.async_api import async_playwright, expect
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
 
+async def set_radius(pg, miles):
+    # React-controlled range input: use the native setter so onChange fires.
+    await pg.evaluate("""(v) => { const el = document.querySelector('#radius');
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(el, String(v)); el.dispatchEvent(new Event('input', { bubbles: true })); }""", miles)
+    await pg.wait_for_timeout(700)  # zoom animation + debounce
+
+async def pin_gap(pg, title):
+    """Pixel distance between the home marker and an activity pin (shrinks when the map zooms out)."""
+    return await pg.evaluate("""(t) => { const h = document.querySelector('.home-pin').getBoundingClientRect();
+      const p = document.querySelector(`.leaflet-marker-icon[title="${t}"]`).getBoundingClientRect();
+      // anchor points: home icon centre; pin tip (bottom centre)
+      return Math.hypot((h.x + h.width / 2) - (p.x + p.width / 2), (h.y + h.height / 2) - (p.y + p.height - 2)); }""", title)
+
 async def login(pg):
     await pg.goto(f"{BASE}/login")
     await pg.click("text=Continue as Omar")
@@ -21,8 +35,16 @@ async def run(viewport, label, mobile=False):
         await login(pg)
 
         cards = pg.locator("[data-testid=activity-card]")
+        # Default radius: 2 mi from The Berkley → exactly the 30 Williamsburg activities
+        await expect(pg.locator(".location-button")).to_contain_text("223 N 8th St")
+        await expect(pg.locator("[data-testid=radius-value]")).to_have_text("2 mi")
         await expect(cards).to_have_count(30)
         await expect(pg.locator(".section-heading h2")).to_have_text("30 activities")
+        await expect(pg.locator(".farther-hint")).to_contain_text("8 more")
+        await expect(pg.locator("[data-testid=activity-map]")).to_be_visible()
+        await expect(pg.locator(".home-pin")).to_be_visible()
+        await expect(pg.locator(".map-pin")).to_have_count(30)
+        await expect(pg.locator(".map-pin.mine")).to_have_count(5)
         await expect(pg.locator(".day-label").first).to_be_visible()
         await expect(pg.locator(".badge", has_text="You're hosting")).to_have_count(3)
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-discover.png")
@@ -44,15 +66,35 @@ async def run(viewport, label, mobile=False):
         assert 0 < n_weekend < 30, n_weekend
         await pg.click(".mini-chip:has-text('Anytime')")
 
-        # Map view
-        await pg.click("role=tab[name=Map]")
-        await expect(pg.locator("[data-testid=activity-map]")).to_be_visible()
-        await expect(pg.locator(".map-pin")).to_have_count(30)
-        await expect(pg.locator(".map-pin.mine")).to_have_count(5)
-        await pg.locator(".leaflet-marker-icon").first.click()
+        # Radius slider: wider → more activities and the map zooms out; narrower → zooms in
+        await pg.locator(".map-wrap").scroll_into_view_if_needed()
+        gap2 = await pin_gap(pg, "Neighborhood Supper Club")
+        if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-map-2mi.png")
+        await set_radius(pg, 10)
+        await expect(pg.locator("[data-testid=radius-value]")).to_have_text("10 mi")
+        await expect(cards).to_have_count(38)
+        await expect(pg.locator(".map-pin")).to_have_count(38)
+        gap10 = await pin_gap(pg, "Neighborhood Supper Club")
+        assert gap10 < gap2 * 0.5, (gap2, gap10)   # zoomed out
+        if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-map-10mi.png")
+        await set_radius(pg, 1)
+        n1 = await cards.count()
+        assert n1 <= 30, n1
+        gap1 = await pin_gap(pg, "Neighborhood Supper Club")
+        assert gap1 > gap2, (gap1, gap2)            # zoomed in
+        await set_radius(pg, 3)
+        await pg.wait_for_timeout(900)              # debounced save
+        await pg.reload()
+        await expect(pg.locator("[data-testid=radius-value]")).to_have_text("3 mi")  # remembered
+        n3 = await cards.count()
+        assert 30 < n3 < 38, n3
+        await set_radius(pg, 2)
+        await pg.wait_for_timeout(900)
+        await expect(cards).to_have_count(30)
+
+        # Tap a pin → popup links to the activity
+        await pg.locator(".leaflet-marker-icon .map-pin").first.click()
         await expect(pg.locator(".map-pop")).to_be_visible()
-        if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-map.png")
-        await pg.click("role=tab[name=List]")
 
         # Detail: open-to-all demo target
         await pg.fill("input[aria-label=Search]", "Dog Walk")
@@ -61,6 +103,7 @@ async def run(viewport, label, mobile=False):
         await expect(pg.locator(".sticky-action button")).to_have_text("RSVP")
         await expect(pg.locator(".bottom-nav")).to_have_count(0)
         await expect(pg.locator(".person-chip")).to_have_count(5)
+        await expect(pg.locator(".info-link")).to_contain_text("mi from home")
         await expect(pg.locator(".host-card")).to_contain_text("Sam Lopez")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-detail.png")
         await pg.click(".floating-back")

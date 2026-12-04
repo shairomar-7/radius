@@ -1,9 +1,14 @@
 import "server-only";
 import { db } from "../supabase";
 import { ActivityItem, hostRatingMap, RawListActivity, shapeActivity } from "./activity-shape";
+import type { LatLng } from "./geo";
+
+export function homeOf(u: { home_lat: number | null; home_lng: number | null }): LatLng | null {
+  return u.home_lat !== null && u.home_lng !== null ? { lat: u.home_lat, lng: u.home_lng } : null;
+}
 
 const COLS =
-  "id, title, description, category, starts_at, ends_at, venue_name, address, lat, lng, capacity, join_mode, recurrence, status, host_id, " +
+  "id, title, description, category, starts_at, ends_at, venue_name, address, lat, lng, neighborhood, capacity, join_mode, recurrence, status, host_id, " +
   "host:users!activities_host_id_fkey (id, display_name, avatar_hue), attendances (user_id, status)";
 
 async function ratingsFor(hostIds: string[]) {
@@ -14,7 +19,7 @@ async function ratingsFor(hostIds: string[]) {
 }
 
 /** Upcoming, open activities (soonest first), shaped for the viewer. */
-export async function listUpcoming(userId: string): Promise<ActivityItem[]> {
+export async function listUpcoming(userId: string, home: LatLng | null = null): Promise<ActivityItem[]> {
   const { data, error } = await db()
     .from("activities")
     .select(COLS)
@@ -25,7 +30,7 @@ export async function listUpcoming(userId: string): Promise<ActivityItem[]> {
   if (error) throw error;
   const rows = (data ?? []) as unknown as RawListActivity[];
   const ratings = await ratingsFor([...new Set(rows.map((r) => r.host_id))]);
-  return rows.map((r) => shapeActivity(r, userId, ratings));
+  return rows.map((r) => shapeActivity(r, userId, ratings, home));
 }
 
 export interface Attendee {
@@ -41,7 +46,7 @@ export interface ActivityDetail extends ActivityItem {
   hostHosted: number;
 }
 
-export async function getActivity(id: string, userId: string): Promise<ActivityDetail | null> {
+export async function getActivity(id: string, userId: string, home: LatLng | null = null): Promise<ActivityDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data, error } = await db()
     .from("activities")
@@ -64,7 +69,7 @@ export async function getActivity(id: string, userId: string): Promise<ActivityD
     ratingsFor([raw.host_id]),
     db().from("activities").select("id", { count: "exact", head: true }).eq("host_id", raw.host_id).eq("status", "completed"),
   ]);
-  const item = shapeActivity(raw, userId, ratings);
+  const item = shapeActivity(raw as unknown as RawListActivity, userId, ratings, home);
   const toPerson = (t: DetailAttendance): Attendee => ({ id: t.user_id, name: t.user?.display_name ?? "Neighbor", hue: t.user?.avatar_hue ?? 150 });
   const byTime = (a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at);
   return {

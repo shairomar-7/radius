@@ -10,15 +10,37 @@ import { fmtTime } from "@/lib/app/format";
 import { WILLIAMSBURG_BOUNDS } from "@/lib/seed/places";
 import { dayLabel } from "@/lib/app/activity-shape";
 import { mapCenter } from "@/lib/app/map-center";
+import { milesToMeters } from "@/lib/app/geo";
 
 type Pin = Pick<ActivityItem, "id" | "title" | "category" | "startsAt" | "venue" | "lat" | "lng" | "myStatus">;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export default function ActivityMap({ items, single = false, height = 460 }: { items: Pin[]; single?: boolean; height?: number }) {
+export interface Home {
+  lat: number;
+  lng: number;
+  address: string;
+}
+
+export default function ActivityMap({
+  items,
+  single = false,
+  height = 460,
+  home = null,
+  radiusMi = null,
+}: {
+  items: Pin[];
+  single?: boolean;
+  height?: number;
+  home?: Home | null;
+  radiusMi?: number | null;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
+  const circle = useRef<L.Circle | null>(null);
+  const homeMarker = useRef<L.Marker | null>(null);
+  const radiusMode = !single && !!home && radiusMi !== null;
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -32,6 +54,8 @@ export default function ActivityMap({ items, single = false, height = 460 }: { i
       zoomAnimation: !single,
       fadeAnimation: !single,
       markerZoomAnimation: !single,
+      zoomSnap: 0.25, // smooth zoom steps as the radius slider moves
+      zoomDelta: 0.5,
     }).fitBounds([
       [b.south + 0.004, b.west + 0.003],
       [b.north - 0.002, b.east - 0.002],
@@ -54,6 +78,8 @@ export default function ActivityMap({ items, single = false, height = 460 }: { i
       }
       map.current = null;
       layer.current = null;
+      circle.current = null;
+      homeMarker.current = null;
     };
   }, [single]);
 
@@ -88,13 +114,45 @@ export default function ActivityMap({ items, single = false, height = 460 }: { i
       }
     }
     if (single && items[0]) m.setView([items[0].lat, items[0].lng], 16, { animate: false });
-    else if (items.length) {
+    else if (radiusMode) {
+      /* framing is handled by the radius effect below */
+    } else if (items.length) {
       // Street-level view centred on the middle of the activities (median, so one far-off pin
       // doesn't drag the map out to a zoom where all pins overlap). Pan/zoom to see the rest.
       const c = mapCenter(items);
       m.setView([c.lat, c.lng], items.length === 1 ? 16 : 15, { animate: false });
     }
-  }, [items, single]);
+  }, [items, single, radiusMode]);
+
+  // Home marker + radius circle; the map zooms to fit the circle whenever the radius changes.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !radiusMode || !home || radiusMi === null) return;
+    const meters = milesToMeters(radiusMi);
+    if (!circle.current) {
+      circle.current = L.circle([home.lat, home.lng], {
+        radius: meters,
+        color: "#4f6f60",
+        weight: 1.5,
+        dashArray: "5 6",
+        fillColor: "#7c9a89",
+        fillOpacity: 0.08,
+        interactive: false,
+      }).addTo(m);
+      homeMarker.current = L.marker([home.lat, home.lng], {
+        icon: L.divIcon({ className: "map-pin-wrap", html: '<span class="home-pin" aria-label="Home">🏠</span>', iconSize: [34, 34], iconAnchor: [17, 17] }),
+        title: home.address,
+        zIndexOffset: 1000,
+        keyboard: false,
+      })
+        .bindTooltip(`Home · ${esc(home.address)}`, { direction: "top", offset: [0, -14] })
+        .addTo(m);
+      m.fitBounds(circle.current.getBounds(), { padding: [10, 10], animate: false });
+    } else {
+      circle.current.setRadius(meters);
+      m.fitBounds(circle.current.getBounds(), { padding: [10, 10], animate: true, duration: 0.35 });
+    }
+  }, [radiusMode, home, radiusMi]);
 
   return <div ref={el} className={`activity-map ${single ? "single" : ""}`} style={{ height }} data-testid="activity-map" />;
 }

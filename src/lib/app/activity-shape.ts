@@ -1,4 +1,5 @@
 // Pure logic for activity lists and detail (no I/O, unit-tested).
+import { distanceMiles, LatLng } from "./geo";
 
 export type MyStatus = "host" | "going" | "requested" | "declined" | null;
 
@@ -13,6 +14,7 @@ export interface RawListActivity {
   address: string;
   lat: number;
   lng: number;
+  neighborhood?: string;
   capacity: number;
   join_mode: "open" | "request";
   recurrence: string | null;
@@ -33,6 +35,8 @@ export interface ActivityItem {
   address: string;
   lat: number;
   lng: number;
+  neighborhood: string;
+  distanceMi: number | null; // from the viewer's home, if known
   capacity: number;
   going: number; // confirmed attendees, not counting the host
   spotsLeft: number;
@@ -48,7 +52,7 @@ export interface HostRating {
   reviews: number;
 }
 
-export function shapeActivity(a: RawListActivity, userId: string, hostRatings: Map<string, HostRating> = new Map()): ActivityItem {
+export function shapeActivity(a: RawListActivity, userId: string, hostRatings: Map<string, HostRating> = new Map(), home: LatLng | null = null): ActivityItem {
   const going = a.attendances.filter((t) => t.status === "going").length;
   const requests = a.attendances.filter((t) => t.status === "requested").length;
   const mine = a.attendances.find((t) => t.user_id === userId);
@@ -67,6 +71,8 @@ export function shapeActivity(a: RawListActivity, userId: string, hostRatings: M
     address: a.address,
     lat: a.lat,
     lng: a.lng,
+    neighborhood: a.neighborhood ?? "Williamsburg",
+    distanceMi: home ? Math.round(distanceMiles(home, a) * 100) / 100 : null,
     capacity: a.capacity,
     going,
     spotsLeft: Math.max(0, a.capacity - going),
@@ -98,6 +104,7 @@ export interface Filters {
   category: string; // "All" or a category
   query: string;
   when: WhenFilter;
+  maxMiles?: number; // radius from home; activities with unknown distance always pass
 }
 
 const NY = "America/New_York";
@@ -131,8 +138,9 @@ export function filterActivities(items: ActivityItem[], f: Filters, now = new Da
   return items.filter(
     (a) =>
       (f.category === "All" || a.category === f.category) &&
-      (!q || `${a.title} ${a.category} ${a.venue} ${a.host.name} ${a.description}`.toLowerCase().includes(q)) &&
-      matchesWhen(a.startsAt, f.when, now)
+      (!q || `${a.title} ${a.category} ${a.venue} ${a.neighborhood} ${a.host.name} ${a.description}`.toLowerCase().includes(q)) &&
+      matchesWhen(a.startsAt, f.when, now) &&
+      (f.maxMiles === undefined || a.distanceMi === null || a.distanceMi <= f.maxMiles)
   );
 }
 

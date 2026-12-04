@@ -32,21 +32,21 @@ export function seedSql(seed: Seed = buildSeed(), demoHash = hashPassword(DEMO_P
   L.push("  -- Wipe the demo world (cascades to sessions, activities they host, attendances, ratings).");
   L.push("  delete from users where email like '%@radius.demo';");
   L.push("");
-  L.push("  insert into users (id, email, password_hash, display_name, bio, interests, home_neighborhood, avatar_hue, is_demo, created_at) values");
+  L.push("  insert into users (id, email, password_hash, display_name, bio, interests, home_neighborhood, avatar_hue, is_demo, home_address, home_lat, home_lng, search_radius_mi, created_at) values");
   L.push(
     seed.users
       .map((u, i) =>
-        `    (${q(u.id)}, ${q(u.email)}, ${u.isDemo ? q(demoHash) : "null"}, ${q(u.displayName)}, ${q(u.bio)}, ${arr(u.interests)}, 'Williamsburg', ${u.hue}, ${u.isDemo}, now() - interval '${120 + i * 3} days')`
+        `    (${q(u.id)}, ${q(u.email)}, ${u.isDemo ? q(demoHash) : "null"}, ${q(u.displayName)}, ${q(u.bio)}, ${arr(u.interests)}, 'Williamsburg', ${u.hue}, ${u.isDemo}, ${q(u.home?.address)}, ${u.home?.lat ?? "null"}, ${u.home?.lng ?? "null"}, 2, now() - interval '${120 + i * 3} days')`
       )
       .join(",\n") + ";"
   );
   L.push("");
-  L.push("  insert into activities (id, host_id, title, description, category, starts_at, ends_at, venue_name, address, lat, lng, capacity, join_mode, recurrence, status, created_at) values");
+  L.push("  insert into activities (id, host_id, title, description, category, starts_at, ends_at, venue_name, address, lat, lng, neighborhood, capacity, join_mode, recurrence, status, created_at) values");
   L.push(
     seed.activities
       .map(
         (a) =>
-          `    (${q(a.id)}, ${q(a.hostId)}, ${q(a.title)}, ${q(a.description)}, ${q(a.category)}, ${whenSql(a.when)}, ${whenSql(a.when, a.durationMin)}, ${q(a.venueName)}, ${q(a.address)}, ${a.lat}, ${a.lng}, ${a.capacity}, ${q(a.joinMode)}, ${q(a.recurrence)}, ${q(a.status)}, now() - interval '30 days')`
+          `    (${q(a.id)}, ${q(a.hostId)}, ${q(a.title)}, ${q(a.description)}, ${q(a.category)}, ${whenSql(a.when)}, ${whenSql(a.when, a.durationMin)}, ${q(a.venueName)}, ${q(a.address)}, ${a.lat}, ${a.lng}, ${q(a.neighborhood)}, ${a.capacity}, ${q(a.joinMode)}, ${q(a.recurrence)}, ${q(a.status)}, now() - interval '30 days')`
       )
       .join(",\n") + ";"
   );

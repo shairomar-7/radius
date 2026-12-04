@@ -46,6 +46,8 @@ describe.skipIf(!hasDb)("auth + profile against the database", () => {
     expect(p.stats.hosted_count).toBe(8);
     expect(p.stats.attended_count).toBe(10);
     expect(p.stats.upcoming_hosting).toBe(3);
+    expect(u.home_address).toContain("223 N 8th St");
+    expect(Number(u.search_radius_mi)).toBe(2);
     expect(Number(p.stats.host_rating)).toBeGreaterThan(4.5);
     expect(Number(p.stats.attendee_rating)).toBeGreaterThan(4.5);
     expect(p.hosted).toHaveLength(8);
@@ -73,6 +75,6 @@ describe.skipIf(!hasDb)("auth + profile against the database", () => {
     const { error } = await db().rpc("app_reset_demo");
     if (error) throw error;
     const { count } = await db().from("activities").select("id", { count: "exact", head: true }).eq("status", "open");
-    expect(count).toBe(30);
+    expect(count).toBe(38);
   });
 });

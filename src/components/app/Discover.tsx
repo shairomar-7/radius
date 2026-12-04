@@ -1,17 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ActivityItem, WhenFilter } from "@/lib/app/activity-shape";
 import { filterActivities, groupByDay } from "@/lib/app/activity-shape";
 import { CATEGORIES } from "@/lib/app/categories";
+import { RADIUS_MAX, RADIUS_MIN, RADIUS_STEP } from "@/lib/app/geo";
+import { saveRadius } from "@/app/(app)/(main)/radius-action";
+import type { Home } from "./ActivityMap";
 import ActivityCard from "./ActivityCard";
 import { Icon } from "./ui";
 
 const ActivityMap = dynamic(() => import("./ActivityMap"), {
   ssr: false,
-  loading: () => <div className="activity-map map-loading">Loading map…</div>,
+  loading: () => <div className="activity-map map-loading discover-map-loading">Loading map…</div>,
 });
 
 const WHEN: { key: WhenFilter; label: string }[] = [
@@ -21,14 +24,37 @@ const WHEN: { key: WhenFilter; label: string }[] = [
   { key: "week", label: "Next 7 days" },
 ];
 
-export default function Discover({ items, firstName }: { items: ActivityItem[]; firstName: string }) {
+export default function Discover({
+  items,
+  firstName,
+  home,
+  initialRadius,
+}: {
+  items: ActivityItem[];
+  firstName: string;
+  home: Home | null;
+  initialRadius: number;
+}) {
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [when, setWhen] = useState<WhenFilter>("all");
-  const [view, setView] = useState<"list" | "map">("list");
+  const [radius, setRadius] = useState(initialRadius);
 
-  const filtered = useMemo(() => filterActivities(items, { category, query, when }), [items, category, query, when]);
+  // Remember the radius, debounced so dragging the slider doesn't spam the server.
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (radius === initialRadius && !saveTimer.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => saveRadius(radius).catch(() => {}), 600);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [radius, initialRadius]);
+
+  const maxMiles = home ? radius : undefined;
+  const filtered = useMemo(() => filterActivities(items, { category, query, when, maxMiles }), [items, category, query, when, maxMiles]);
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
+  const outside = home ? filterActivities(items, { category, query, when }).length - filtered.length : 0;
   const clear = () => {
     setCategory("All");
     setQuery("");
@@ -42,8 +68,8 @@ export default function Discover({ items, firstName }: { items: ActivityItem[]; 
           <div className="wordmark">
             <span className="logo-mark">R</span>radius
           </div>
-          <span className="location-button" aria-label="Neighborhood">
-            <Icon name="pin" size={14} /> Williamsburg, Brooklyn
+          <span className="location-button" aria-label="Home">
+            <Icon name="pin" size={14} /> {home ? home.address : "Williamsburg, Brooklyn"}
           </span>
         </div>
         <Link href="/create" className="create-button" aria-label="Host an activity">
@@ -51,20 +77,48 @@ export default function Discover({ items, firstName }: { items: ActivityItem[]; 
         </Link>
       </header>
 
-      <section className="intro">
+      <section className="intro discover-intro">
         <p className="overline">Hi {firstName} · your neighborhood, your people</p>
         <h1>
-          Find your next
-          <br />
-          <em>good time.</em>
+          Find your next <em>good time.</em>
         </h1>
-        <p>Small groups that already meet every week, right around the corner. Join as a regular from day one.</p>
       </section>
 
       <label className="search-box">
         <Icon name="search" size={21} />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search activities, places or hosts" aria-label="Search" />
       </label>
+
+      <div className="map-wrap">
+        <ActivityMap items={filtered} home={home} radiusMi={home ? radius : null} height={340} />
+        {home && (
+          <div className="radius-card">
+            <div className="radius-top">
+              <label htmlFor="radius">
+                Within <strong data-testid="radius-value">{radius % 1 ? radius.toFixed(1) : radius} mi</strong> of home
+              </label>
+              <span className="radius-count">
+                {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
+              </span>
+            </div>
+            <input
+              id="radius"
+              type="range"
+              min={RADIUS_MIN}
+              max={RADIUS_MAX}
+              step={RADIUS_STEP}
+              value={radius}
+              onChange={(e) => setRadius(Number(e.target.value))}
+              aria-label="Search radius in miles"
+              style={{ ["--fill" as string]: `${((radius - RADIUS_MIN) / (RADIUS_MAX - RADIUS_MIN)) * 100}%` }}
+            />
+            <div className="radius-scale">
+              <span>{RADIUS_MIN} mi</span>
+              <span>{RADIUS_MAX} mi</span>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="category-row" role="group" aria-label="Category">
         {["All", ...CATEGORIES].map((c) => (
@@ -84,18 +138,10 @@ export default function Discover({ items, firstName }: { items: ActivityItem[]; 
 
       <div className="section-heading">
         <div>
-          <p className="overline">Near you in Williamsburg</p>
+          <p className="overline">{home ? `Within ${radius} mi of home` : "Near you"}</p>
           <h2>
             {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
           </h2>
-        </div>
-        <div className="view-toggle" role="tablist" aria-label="View">
-          <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>
-            List
-          </button>
-          <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>
-            Map
-          </button>
         </div>
       </div>
 
@@ -105,15 +151,10 @@ export default function Discover({ items, firstName }: { items: ActivityItem[]; 
             <Icon name="search" />
           </div>
           <h3>Nothing matches just yet</h3>
-          <p>Try another category or time, or clear your search.</p>
+          <p>{outside > 0 ? `${outside} more ${outside === 1 ? "is" : "are"} a bit farther out. Try widening your radius.` : "Try another category or time, or clear your search."}</p>
           <button className="text-button" onClick={clear}>
             Clear filters
           </button>
-        </div>
-      ) : view === "map" ? (
-        <div className="map-wrap">
-          <ActivityMap items={filtered} />
-          <p className="map-hint">Tap a pin to see the activity. Pins with a dark ring are yours.</p>
         </div>
       ) : (
         <div className="feed">
@@ -125,6 +166,11 @@ export default function Discover({ items, firstName }: { items: ActivityItem[]; 
               ))}
             </section>
           ))}
+          {outside > 0 && (
+            <p className="farther-hint">
+              {outside} more {outside === 1 ? "activity is" : "activities are"} farther out. Slide the radius up to see {outside === 1 ? "it" : "them"}.
+            </p>
+          )}
         </div>
       )}
     </main>

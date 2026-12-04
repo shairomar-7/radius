@@ -64,7 +64,7 @@ export const TEMPLATES: Template[] = [
   // Games
   { key: "board-games", title: "Board Game Night", category: "Games", kinds: ["game_cafe", "cafe"], durationMin: 150,
     description: "A standing table. We teach every game, so newcomers are always in." },
-  { key: "chess", title: "Chess & Coffee", category: "Games", kinds: ["library", "cafe", "game_cafe"], durationMin: 120,
+  { key: "chess", title: "Chess & Coffee", category: "Games", kinds: ["library", "cafe", "game_cafe", "plaza"], durationMin: 120,
     description: "Casual games and a puzzle of the week. Boards provided; all ratings welcome." },
   { key: "trivia", title: "Trivia Team Regulars", category: "Games", kinds: ["bar"], durationMin: 120,
     description: "Same team, every week. Great at movies, bad at sports. We always need a music person." },

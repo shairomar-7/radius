@@ -11,6 +11,9 @@ export const DEMO_EMAIL = "omar@radius.demo";
 export const DEMO_PASSWORD = "radius-demo";
 export const TZ = "America/New_York";
 
+/** Omar's home: The Berkley, 223 N 8th St (between Roebling St & Driggs Ave). */
+export const HOME = { address: "The Berkley · 223 N 8th St", lat: 40.7201, lng: -73.9546 };
+
 /** When an activity happens, relative to reset day. */
 export type When =
   | { weekday: number; week: number; h: number; m: number } // next <weekday> (+week weeks); week<0 = past
@@ -25,6 +28,7 @@ export interface SeedUser {
   interests: string[];
   hue: number;
   isDemo: boolean;
+  home: { address: string; lat: number; lng: number } | null;
 }
 
 export interface SeedActivity {
@@ -40,6 +44,7 @@ export interface SeedActivity {
   address: string;
   lat: number;
   lng: number;
+  neighborhood: string;
   when: When;
   durationMin: number;
   capacity: number;
@@ -90,7 +95,7 @@ function rng(seed: number) {
 }
 
 // ---------- people ----------
-const PEOPLE: Omit<SeedUser, "id" | "email" | "isDemo">[] = [
+const PEOPLE: Omit<SeedUser, "id" | "email" | "isDemo" | "home">[] = [
   { key: "omar", displayName: "Omar Shair", bio: "Cornell Tech grad student, new-ish to Williamsburg. I host the Sunday run club and never miss chess night.", interests: ["Running", "Chess", "Photography", "Coffee", "Board games"], hue: 150 },
   { key: "maya", displayName: "Maya Reyes", bio: "Pottery, plants, and long walks with my dog Pico.", interests: ["Pottery", "Dogs", "Walking"], hue: 20 },
   { key: "jordan", displayName: "Jordan Kim", bio: "Soccer every Saturday, trivia every Tuesday.", interests: ["Soccer", "Trivia"], hue: 210 },
@@ -149,6 +154,19 @@ const UPCOMING: Spec[] = [
   { key: "book-club", t: "book-club", p: "books-bedford", host: "aisha", when: { weekday: 1, week: 1, h: 19, m: 0 }, cap: 10, rec: true },
   { key: "language", t: "language", p: "cafe-grand", host: "priya", when: { weekday: 4, week: 1, h: 18, m: 30 }, cap: 10, rec: true },
   { key: "writing", t: "writing", p: "wburg-library", host: "yuki", when: { weekday: 5, week: 1, h: 10, m: 0 }, cap: 12 },
+];
+
+// ---------- farther out (2–10 mi from home): revealed by widening the radius ----------
+const NEARBY: Spec[] = [
+  { key: "n-fortgreene-yoga", t: "park-yoga", p: "fort-greene", host: "alma", when: { weekday: 0, week: 0, h: 9, m: 30 }, cap: 15 },
+  { key: "n-wsp-chess", t: "chess", p: "wsp-chess", host: "kofi", when: { weekday: 6, week: 0, h: 13, m: 0 }, cap: 12, rec: true, title: "Chess at Washington Square",
+    desc: "Blitz and casual games at the famous stone tables. Bring a clock if you have one; boards provided." },
+  { key: "n-pier2-photo", t: "photo-walk", p: "bbp-pier2", host: "lena", when: { weekday: 5, week: 0, h: 16, m: 0 }, cap: 10 },
+  { key: "n-irving-soccer", t: "pickup-soccer", p: "irving-square", host: "owen", when: { weekday: 0, week: 0, h: 11, m: 0 }, cap: 14, rec: true },
+  { key: "n-longmeadow-ultimate", t: "ultimate", p: "long-meadow", host: "marcus", when: { weekday: 0, week: 1, h: 11, m: 0 }, cap: 16 },
+  { key: "n-greatlawn-picnic", t: "picnic", p: "great-lawn", host: "priya", when: { weekday: 6, week: 1, h: 12, m: 0 }, cap: 14 },
+  { key: "n-astoria-intervals", t: "intervals", p: "astoria-track", host: "nadia", when: { weekday: 4, week: 0, h: 19, m: 0 }, cap: 15, rec: true },
+  { key: "n-flushing-soccer", t: "pickup-soccer", p: "flushing-meadows", host: "jordan", when: { weekday: 0, week: 1, h: 10, m: 0 }, cap: 18 },
 ];
 
 // ---------- history (completed) ----------
@@ -221,6 +239,7 @@ function makeActivity(s: Spec, ids: Map<string, string>, status: "open" | "compl
     address: p.address,
     lat: p.lat,
     lng: p.lng,
+    neighborhood: p.neighborhood ?? "Williamsburg",
     when: s.when,
     durationMin: t.durationMin,
     capacity: s.cap,
@@ -236,12 +255,13 @@ export function buildSeed(): Seed {
     id: stableId(`user:${p.key}`),
     email: p.key === "omar" ? DEMO_EMAIL : `${p.key}@radius.demo`,
     isDemo: p.key === "omar",
+    home: p.key === "omar" ? { ...HOME } : null,
   }));
   const ids = new Map(users.map((u) => [u.key, u.id]));
   const omar = ids.get("omar")!;
   const others = users.filter((u) => u.key !== "omar");
 
-  const upcoming = UPCOMING.map((s) => makeActivity(s, ids, "open"));
+  const upcoming = [...UPCOMING, ...NEARBY].map((s) => makeActivity(s, ids, "open"));
   const pastHosted = PAST_HOSTED.map((s) => makeActivity(s, ids, "completed"));
   const pastAttended = PAST_ATTENDED.map((s) => makeActivity(s, ids, "completed"));
   const activities = [...upcoming, ...pastHosted, ...pastAttended];

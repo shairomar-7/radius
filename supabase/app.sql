@@ -80,6 +80,15 @@ create table if not exists public.ratings (
 );
 create index if not exists ratings_ratee_idx on public.ratings (ratee_id, role);
 
+-- Home location + discovery radius (added with the radius slider). Safe to re-run.
+alter table public.users add column if not exists home_address text;
+alter table public.users add column if not exists home_lat double precision;
+alter table public.users add column if not exists home_lng double precision;
+alter table public.users add column if not exists search_radius_mi numeric(4,1) not null default 2;
+do $$ begin
+  alter table public.users add constraint users_radius_range check (search_radius_mi between 1 and 10);
+exception when duplicate_object then null; end $$;
+
 alter table public.users          enable row level security;
 alter table public.auth_sessions  enable row level security;
 alter table public.activities     enable row level security;

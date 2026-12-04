@@ -1,28 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { buildSeed, dayOffset, resolveStart, DEMO_EMAIL, stableId } from "@/lib/seed/plan";
+import { buildSeed, dayOffset, resolveStart, DEMO_EMAIL, HOME, stableId } from "@/lib/seed/plan";
+import { distanceMiles, RADIUS_DEFAULT, RADIUS_MAX } from "@/lib/app/geo";
 import { PLACE_BY_KEY, WILLIAMSBURG_BOUNDS } from "@/lib/seed/places";
 import { TEMPLATE_BY_KEY } from "@/lib/seed/templates";
 
 const seed = buildSeed();
 const omar = seed.users.find((u) => u.email === DEMO_EMAIL)!;
 const upcoming = seed.activities.filter((a) => a.status === "open");
+const wburg = upcoming.filter((a) => a.neighborhood === "Williamsburg");
+const farther = upcoming.filter((a) => a.neighborhood !== "Williamsburg");
 const past = seed.activities.filter((a) => a.status === "completed");
 const att = (activityId: string, status?: string) =>
   seed.attendances.filter((t) => t.activityId === activityId && (!status || t.status === status));
 
 describe("demo seed: Williamsburg activities", () => {
-  it("has exactly 30 upcoming activities", () => {
-    expect(upcoming).toHaveLength(30);
+  it("has exactly 30 upcoming activities in Williamsburg, plus 8 farther out", () => {
+    expect(wburg).toHaveLength(30);
+    expect(farther).toHaveLength(8);
   });
 
-  it("puts every activity inside Williamsburg", () => {
+  it("puts every Williamsburg activity inside Williamsburg", () => {
     const b = WILLIAMSBURG_BOUNDS;
-    for (const a of seed.activities) {
+    for (const a of seed.activities.filter((x) => x.neighborhood === "Williamsburg")) {
       expect(a.lat, a.key).toBeGreaterThan(b.south);
       expect(a.lat, a.key).toBeLessThan(b.north);
       expect(a.lng, a.key).toBeGreaterThan(b.west);
       expect(a.lng, a.key).toBeLessThan(b.east);
     }
+  });
+
+  it("shows exactly the 30 Williamsburg activities at the default 2-mile radius from home", () => {
+    for (const a of wburg) expect(distanceMiles(HOME, a), a.key).toBeLessThanOrEqual(RADIUS_DEFAULT);
+    for (const a of farther) {
+      const d = distanceMiles(HOME, a);
+      expect(d, a.key).toBeGreaterThan(RADIUS_DEFAULT);
+      expect(d, a.key).toBeLessThanOrEqual(RADIUS_MAX);
+    }
+  });
+
+  it("sets Omar's home to The Berkley on N 8th St, near Bedford Ave", () => {
+    const home = seed.users.find((u) => u.isDemo)!.home!;
+    expect(home.address).toContain("223 N 8th St");
+    expect(distanceMiles(home, { lat: 40.7178, lng: -73.9576 })).toBeLessThan(0.3); // Bedford & N 7th
+    expect(seed.users.filter((u) => u.home)).toHaveLength(1);
   });
 
   it("only places activities where they make sense (e.g. soccer on a field, chess indoors)", () => {
@@ -42,9 +62,9 @@ describe("demo seed: Williamsburg activities", () => {
   });
 
   it("covers every category and mixes open and request-to-join", () => {
-    expect(new Set(upcoming.map((a) => a.category)).size).toBe(8);
-    expect(upcoming.filter((a) => a.joinMode === "request").length).toBeGreaterThanOrEqual(5);
-    expect(upcoming.filter((a) => a.joinMode === "open").length).toBeGreaterThanOrEqual(15);
+    expect(new Set(wburg.map((a) => a.category)).size).toBe(8);
+    expect(wburg.filter((a) => a.joinMode === "request").length).toBeGreaterThanOrEqual(5);
+    expect(wburg.filter((a) => a.joinMode === "open").length).toBeGreaterThanOrEqual(15);
   });
 
   it("never double-books a place and keeps upcoming events within the next 2 weeks", () => {

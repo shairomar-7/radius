@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { hasDb } from "./setup";
 import { db } from "@/lib/supabase";
 import { listUpcoming, getActivity } from "@/lib/app/activities";
-import { buildSeed, stableId } from "@/lib/seed/plan";
+import { buildSeed, HOME, stableId } from "@/lib/seed/plan";
+import { filterActivities } from "@/lib/app/activity-shape";
 
 const OMAR = stableId("user:omar");
 const MAYA = stableId("user:maya");
@@ -13,9 +14,9 @@ describe.skipIf(!hasDb)("discover + activity detail against the database", () =>
     if (error) throw error;
   });
 
-  it("lists the 30 upcoming activities, soonest first, all in the future", async () => {
+  it("lists all 38 upcoming activities, soonest first, all in the future", async () => {
     const items = await listUpcoming(OMAR);
-    expect(items).toHaveLength(30);
+    expect(items).toHaveLength(38);
     const now = Date.now();
     for (let i = 0; i < items.length; i++) {
       expect(new Date(items[i].startsAt).getTime()).toBeGreaterThan(now);
@@ -50,6 +51,17 @@ describe.skipIf(!hasDb)("discover + activity detail against the database", () =>
     expect(a.attendees).toHaveLength(5);
     expect(a.host.name).toBe("Sam Lopez");
     expect(a.hostBio).toBeTruthy();
+  });
+
+  it("computes distance from home; the 2-mile radius shows exactly the 30 Williamsburg activities", async () => {
+    const items = await listUpcoming(OMAR, HOME);
+    expect(items.every((a) => a.distanceMi !== null)).toBe(true);
+    const near = filterActivities(items, { category: "All", query: "", when: "all", maxMiles: 2 });
+    expect(near).toHaveLength(30);
+    expect(near.every((a) => a.neighborhood === "Williamsburg")).toBe(true);
+    expect(filterActivities(items, { category: "All", query: "", when: "all", maxMiles: 10 })).toHaveLength(38);
+    expect(filterActivities(items, { category: "All", query: "", when: "all", maxMiles: 3 }).length).toBeGreaterThan(30);
+    expect((await listUpcoming(OMAR)).every((a) => a.distanceMi === null)).toBe(true); // no home → no distances
   });
 
   it("returns null for unknown or malformed ids", async () => {
