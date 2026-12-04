@@ -166,7 +166,7 @@ async def run(viewport, label, mobile=False):
         await pg.click("role=tab[name=List]")
         await pg.fill("input[aria-label=Search]", "Chess & Coffee")
         await cards.first.click()
-        await expect(pg.locator(".sticky-action button")).to_have_text("You’re hosting")
+        await expect(pg.locator(".sticky-action").get_by_role("link", name="Review requests")).to_be_visible()
         await expect(pg.locator(".request-row")).to_have_count(3)
         if SHOTS:
             await pg.locator(".request-list").scroll_into_view_if_needed()
