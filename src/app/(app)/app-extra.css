@@ -1,0 +1,68 @@
+/* App-only additions on top of the Make design system (app.css). Same tokens, same scale. */
+
+a { color: inherit; }
+a.nav-item { text-decoration: none; }
+.primary-button.wide, .secondary-button.wide { width: 100%; }
+
+/* generated avatar + stars */
+.gen-avatar { display: inline-grid; place-items: center; border-radius: 50%; font-weight: 700; flex: none; letter-spacing: 0.3px; }
+.stars { display: inline-flex; gap: 1px; vertical-align: middle; }
+.star { position: relative; display: inline-block; }
+.star > svg { display: block; }
+.star-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+.star-fill svg { display: block; }
+.muted-sm { color: var(--muted); font-size: 10px; }
+
+/* login */
+.login-screen { display: flex; flex-direction: column; padding-top: 44px; }
+.login-intro { padding-top: 46px; padding-bottom: 26px; }
+.login-form .field input { font-size: 14px; }
+.form-error { color: #a1412b; background: var(--peach-soft); border-radius: 12px; padding: 10px 12px; font-size: 11px; font-weight: 600; margin: -6px 0 14px; }
+.or-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.demo-login { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 24px rgba(49,64,55,.06); text-align: left; transition: transform .15s, border-color .15s; }
+.demo-login:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--sage); }
+.demo-login strong { display: block; font-size: 13px; }
+.demo-login small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+
+/* profile */
+.profile-page { padding-top: 34px; }
+.profile-avatar { border: 4px solid var(--white); box-shadow: var(--shadow); }
+.badge-row { display: flex; justify-content: center; gap: 7px; margin: 12px 0 22px; flex-wrap: wrap; }
+.role-badge { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+.host-badge { background: var(--sage-soft); color: var(--sage-dark); }
+.regular-badge { background: var(--peach-soft); color: #805a45; }
+.rating-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rating-card { background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 15px 14px; display: flex; flex-direction: column; gap: 5px; }
+.rating-card > strong { font-size: 30px; letter-spacing: -1px; line-height: 1.05; }
+.profile-page .stat-grid { margin: 10px 0 8px; }
+.bio { font-size: 12px; line-height: 1.55; color: var(--ink); margin: 10px 0 12px; }
+.profile-section .section-title { margin-bottom: 4px; }
+
+.history-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.history-row { display: grid; grid-template-columns: 46px 1fr auto; gap: 11px; align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px 10px 10px; }
+.cat-thumb { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; }
+.history-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.history-main strong { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-main span { color: var(--muted); font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.history-side strong { font-size: 15px; }
+.history-side span { color: var(--muted); font-size: 8.5px; }
+.side-label { font-weight: 600; }
+
+.review-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.review { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 13px; }
+.review-top { display: grid; grid-template-columns: 30px 1fr auto; gap: 9px; align-items: center; }
+.review-top strong { display: block; font-size: 11px; }
+.review-top span { display: block; color: var(--muted); font-size: 9px; }
+.review p { font-size: 11.5px; line-height: 1.5; margin-top: 9px; }
+
+.settings form { margin: 0; }
+.logout-button { width: 100%; height: 47px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); font-size: 11px; color: #a1412b; font-weight: 600; }
+
+/* phones: slightly larger type than the Make mock's 9–11px for real-world legibility */
+@media (max-width: 699px) {
+  .history-main span, .muted-sm { font-size: 11px; }
+  .review p, .bio { font-size: 13px; }
+}
+.segment button { text-align: center; }

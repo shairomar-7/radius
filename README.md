@@ -4,7 +4,23 @@ A Next.js app (on Vercel) backed by Supabase. Participants open the Figma protot
 
 It's built as the skeleton for the real app. It uses the same Supabase project, and the experiment data lives in its own `exp_*` / `experiment_responses` tables, so it stays separate from future real users.
 
-## Participant flow
+## Radius app (Step 1+)
+
+The site root (`/`) is now the Radius app; the validation experiment moved to `/experiment` (admin stays at `/admin`).
+
+**Database setup (once, and to reset the demo):** in Supabase → SQL Editor, run `supabase/app.sql`, then `supabase/seed.sql`.
+Re-running `seed.sql` (or `select app_reset_demo();`) resets the demo world: Omar's account, ~18 neighbors,
+30 upcoming Williamsburg activities and past history with ratings, with dates relative to today.
+
+**Demo login:** `omar@radius.demo` / `radius-demo`, or tap "Continue as Omar" on the login screen.
+
+**Seed source:** `src/lib/seed/*.ts` (places, activity templates with allowed place kinds, the demo plan).
+After editing, run `npm run seed:build` to regenerate `supabase/seed.sql`.
+
+**Tests:** `npm test` runs unit tests. Integration tests run too when `RADIUS_TEST_DB=1` and `SUPABASE_URL` /
+`SUPABASE_SECRET_KEY` point at a database with the schema + seed loaded. Browser smoke tests: `python3 tests/e2e/step1_smoke.py <base_url>`.
+
+## Participant flow (experiment, now at /experiment)
 
 1. `/`: landing page. "Try the interactive demo" opens the embedded Figma prototype and a panel of sample nearby activities. Location comes from the browser and is resolved to a neighborhood **in the browser**, or from a neighborhood picker. Only the neighborhood name is stored.
 2. "I'm interested" → name + email → saved to `exp_signups`.
