@@ -27,8 +27,10 @@ async def run(viewport, label, mobile=False):
         await pg.click("button[type=submit]")
         await expect(pg.locator(".form-error")).to_contain_text("don't match")
 
-        # One-tap demo login lands on the profile
+        # One-tap demo login lands on Discover; Profile is one tap away
         await pg.click("text=Continue as Omar")
+        await expect(pg).to_have_url(f"{BASE}/")
+        await pg.click(".nav-item:has-text('Profile')")
         await expect(pg).to_have_url(f"{BASE}/profile")
         await expect(pg.locator("h1")).to_have_text("Omar Shair")
         await expect(pg.locator(".rating-card").first).to_contain_text("As a host")
@@ -42,9 +44,9 @@ async def run(viewport, label, mobile=False):
             await pg.locator(".history-list").scroll_into_view_if_needed()
             await pg.screenshot(path=f"{SHOTS}/{label}-attended.png")
 
-        # Home redirects to profile for now; session survives a reload
-        await pg.goto(f"{BASE}/")
-        await expect(pg).to_have_url(f"{BASE}/profile")
+        # Session survives a full reload
+        await pg.reload()
+        await expect(pg.locator("h1")).to_have_text("Omar Shair")
 
         # Log out → back to /login, profile protected again
         await pg.click("text=Log out")

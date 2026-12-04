@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  ActivityItem, cardBadge, dayLabel, filterActivities, groupByDay, hostRatingMap, matchesWhen, nyDate, primaryAction, RawListActivity, shapeActivity,
+} from "@/lib/app/activity-shape";
+import { hideNavOn } from "@/components/app/BottomNav";
+
+const raw = (over: Partial<RawListActivity> = {}): RawListActivity => ({
+  id: "a", title: "Pickup Soccer", description: "7v7", category: "Sports", starts_at: "2026-12-05T15:00:00Z", ends_at: "2026-12-05T16:30:00Z",
+  venue_name: "McCarren Park Soccer Field", address: "Lorimer St", lat: 40.72, lng: -73.95, capacity: 10, join_mode: "open", recurrence: "Every Saturday",
+  status: "open", host_id: "h", host: { id: "h", display_name: "Jordan Kim", avatar_hue: 210 },
+  attendances: [
+    { user_id: "u1", status: "going" }, { user_id: "u2", status: "going" }, { user_id: "u3", status: "requested" }, { user_id: "u4", status: "cancelled" },
+  ],
+  ...over,
+});
+const item = (over: Partial<ActivityItem> = {}): ActivityItem => ({ ...shapeActivity(raw(), "me"), ...over });
+
+describe("shapeActivity", () => {
+  it("counts only confirmed attendees and pending requests", () => {
+    const a = shapeActivity(raw(), "me");
+    expect(a).toMatchObject({ going: 2, requests: 1, spotsLeft: 8, myStatus: null });
+    expect(a.host).toMatchObject({ name: "Jordan Kim", rating: null, reviews: 0 });
+  });
+  it("derives the viewer's status: host, going, requested, cancelled → none", () => {
+    expect(shapeActivity(raw(), "h").myStatus).toBe("host");
+    expect(shapeActivity(raw(), "u1").myStatus).toBe("going");
+    expect(shapeActivity(raw(), "u3").myStatus).toBe("requested");
+    expect(shapeActivity(raw(), "u4").myStatus).toBeNull();
+  });
+  it("never reports negative spots", () => {
+    expect(shapeActivity(raw({ capacity: 2, attendances: [1, 2, 3].map((i) => ({ user_id: `x${i}`, status: "going" })) }), "me").spotsLeft).toBe(0);
+  });
+  it("attaches host ratings", () => {
+    const m = hostRatingMap([{ ratee_id: "h", stars: 5 }, { ratee_id: "h", stars: 4 }, { ratee_id: "z", stars: 3 }]);
+    expect(m.get("h")).toEqual({ rating: 4.5, reviews: 2 });
+    expect(shapeActivity(raw(), "me", m).host.rating).toBe(4.5);
+  });
+});
+
+describe("filters", () => {
+  const now = new Date("2026-12-03T22:00:00Z"); // Thu Dec 3, 5pm NY
+  const items = [
+    item({ id: "1", title: "Pickup Soccer", category: "Sports", startsAt: "2026-12-03T23:30:00Z" }), // Thu (today) 6:30pm NY
+    item({ id: "2", title: "Chess & Coffee", category: "Games", startsAt: "2026-12-05T15:00:00Z", venue: "Leonard Library" }), // Sat
+    item({ id: "3", title: "Dog Walk & Coffee", category: "Pets", startsAt: "2026-12-06T14:00:00Z" }), // Sun
+    item({ id: "4", title: "Pottery Night", category: "Arts & Crafts", startsAt: "2026-12-14T00:00:00Z" }), // Sun Dec 13 7pm NY
+  ];
+  it("filters by category and free-text (title, venue, host, description)", () => {
+    expect(filterActivities(items, { category: "Games", query: "", when: "all" }, now).map((a) => a.id)).toEqual(["2"]);
+    expect(filterActivities(items, { category: "All", query: "coffee", when: "all" }, now).map((a) => a.id)).toEqual(["2", "3"]);
+    expect(filterActivities(items, { category: "All", query: "library", when: "all" }, now).map((a) => a.id)).toEqual(["2"]);
+    expect(filterActivities(items, { category: "All", query: "jordan", when: "all" }, now)).toHaveLength(4);
+  });
+  it("filters by time in New York: today, this weekend, next 7 days", () => {
+    expect(filterActivities(items, { category: "All", query: "", when: "today" }, now).map((a) => a.id)).toEqual(["1"]);
+    expect(filterActivities(items, { category: "All", query: "", when: "weekend" }, now).map((a) => a.id)).toEqual(["2", "3"]);
+    expect(filterActivities(items, { category: "All", query: "", when: "week" }, now).map((a) => a.id)).toEqual(["1", "2", "3"]);
+  });
+  it("treats 'this weekend' as today+tomorrow on a Saturday, and today on a Sunday", () => {
+    const sat = new Date("2026-12-05T17:00:00Z");
+    const sun = new Date("2026-12-06T17:00:00Z");
+    expect(matchesWhen("2026-12-06T14:00:00Z", "weekend", sat)).toBe(true);
+    expect(matchesWhen("2026-12-06T20:00:00Z", "weekend", sun)).toBe(true);
+    expect(matchesWhen("2026-12-12T15:00:00Z", "weekend", sun)).toBe(false);
+  });
+  it("uses New York dates near midnight UTC", () => {
+    expect(nyDate(new Date("2026-12-04T03:30:00Z"))).toEqual({ ymd: "2026-12-03", dow: 4 }); // still Thu in NY
+  });
+});
+
+describe("grouping and labels", () => {
+  const now = new Date("2026-12-03T22:00:00Z");
+  it("labels Today / Tomorrow / weekday date", () => {
+    expect(dayLabel("2026-12-04T02:00:00Z", now)).toBe("Today"); // 9pm Thu NY
+    expect(dayLabel("2026-12-04T15:00:00Z", now)).toBe("Tomorrow");
+    expect(dayLabel("2026-12-05T15:00:00Z", now)).toBe("Saturday, Dec 5");
+  });
+  it("groups consecutive days in time order", () => {
+    const g = groupByDay([item({ id: "b", startsAt: "2026-12-05T15:00:00Z" }), item({ id: "a", startsAt: "2026-12-04T15:00:00Z" }), item({ id: "c", startsAt: "2026-12-05T18:00:00Z" })], now);
+    expect(g.map((x) => [x.label, x.items.map((i) => i.id)])).toEqual([["Tomorrow", ["a"]], ["Saturday, Dec 5", ["b", "c"]]]);
+  });
+});
+
+describe("badges and the main button", () => {
+  const now = new Date("2026-12-03T22:00:00Z");
+  it("picks the most important badge", () => {
+    expect(cardBadge(item({ myStatus: "host" })).text).toBe("You're hosting");
+    expect(cardBadge(item({ myStatus: "going" })).text).toBe("You're going");
+    expect(cardBadge(item({ myStatus: "requested" })).text).toBe("Request pending");
+    expect(cardBadge(item({ spotsLeft: 0 })).text).toBe("Full");
+    expect(cardBadge(item({ spotsLeft: 1 })).text).toBe("1 spot left");
+    expect(cardBadge(item({ joinMode: "request" })).text).toBe("Host approval");
+    expect(cardBadge(item()).text).toBe("Open to all");
+  });
+  it("offers RSVP for open events and Request for approval-only ones", () => {
+    expect(primaryAction(item(), now)).toBe("rsvp");
+    expect(primaryAction(item({ joinMode: "request" }), now)).toBe("request");
+    expect(primaryAction(item({ myStatus: "going" }), now)).toBe("cancel_rsvp");
+    expect(primaryAction(item({ myStatus: "requested" }), now)).toBe("cancel_request");
+    expect(primaryAction(item({ myStatus: "host" }), now)).toBe("manage");
+    expect(primaryAction(item({ spotsLeft: 0 }), now)).toBe("full");
+    expect(primaryAction(item({ myStatus: "declined" }), now)).toBe("declined");
+    expect(primaryAction(item({ startsAt: "2026-12-01T00:00:00Z" }), now)).toBe("past");
+  });
+  it("hides the bottom nav only on full-screen detail views", () => {
+    expect(hideNavOn("/activity/123")).toBe(true);
+    expect(hideNavOn("/activities")).toBe(false);
+    expect(hideNavOn("/")).toBe(false);
+  });
+});
+
+describe("map centre", () => {
+  it("uses the median so a far-off pin doesn't pull the map away", async () => {
+    // ActivityMap imports Leaflet (needs a DOM), so test the helper via a tiny re-implementation check.
+    const { mapCenter } = await import("@/lib/app/map-center");
+    expect(mapCenter([{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }, { lat: 3, lng: 3 }, { lat: 100, lng: 100 }])).toEqual({ lat: 2.5, lng: 2.5 });
+    expect(mapCenter([{ lat: 1, lng: 5 }])).toEqual({ lat: 1, lng: 5 });
+  });
+});

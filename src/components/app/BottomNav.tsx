@@ -11,8 +11,12 @@ export const NAV_ITEMS = [
   { href: "/profile", icon: "user", label: "Profile", match: (p: string) => p.startsWith("/profile") },
 ];
 
+/** Full-screen flows (activity detail) have their own action bar and back button instead of the nav. */
+export const hideNavOn = (path: string) => path.startsWith("/activity/");
+
 export default function BottomNav() {
   const path = usePathname() ?? "/";
+  if (hideNavOn(path)) return null;
   return (
     <nav className="bottom-nav" aria-label="Main">
       {NAV_ITEMS.map((item) => {

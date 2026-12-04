@@ -66,3 +66,54 @@ a.nav-item { text-decoration: none; }
   .review p, .bio { font-size: 13px; }
 }
 .segment button { text-align: center; }
+
+/* ---- Step 2: discover, cards, map, detail ---- */
+a.activity-card { display: block; color: inherit; text-decoration: none; }
+.cat-cover { position: relative; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
+.cat-cover-emoji { font-size: 64px; filter: drop-shadow(0 8px 14px rgba(40, 50, 44, .18)); transform: rotate(-6deg); z-index: 1; }
+.cat-cover-dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.55) 1.2px, transparent 1.3px); background-size: 16px 16px; opacity: .5; }
+.card-image-wrap { height: 150px; }
+.lock-chip { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,254,250,.92); color: var(--sage-dark); }
+.card-footer { gap: 7px; }
+.card-footer .host-line { margin-left: 0; font-weight: 600; color: var(--ink); }
+.host-rating { color: #b07d1f; font-weight: 700; margin-left: 4px; }
+.spots-line { margin-left: auto; font-weight: 600; }
+.mini-chip.selected { background: var(--sage-dark); color: white; }
+.day-group { display: grid; gap: 14px; }
+.day-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--sage-dark); margin: 8px 2px -2px; }
+.feed { gap: 22px; }
+.view-toggle { display: flex; padding: 3px; background: #e9e8e1; border-radius: 11px; }
+.view-toggle button { padding: 7px 13px; border-radius: 9px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.view-toggle button.on { background: var(--white); color: var(--ink); box-shadow: 0 2px 7px rgba(49,64,55,.08); }
+
+.map-wrap { display: grid; gap: 8px; }
+.activity-map { width: 100%; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #e8ece6; z-index: 0; }
+.activity-map.single { border-radius: 16px; }
+.map-loading { display: grid; place-items: center; color: var(--muted); font-size: 11px; height: 460px; }
+.activity-map.single.map-loading { height: 170px; }
+.map-hint { color: var(--muted); font-size: 10px; text-align: center; }
+.map-pin-wrap { background: none; border: 0; }
+.map-pin { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: hsl(var(--h) 50% 88%); border: 2px solid white; box-shadow: 0 4px 10px rgba(30, 45, 35, .3); }
+.map-pin > span { transform: rotate(45deg); font-size: 17px; line-height: 1; }
+.map-pin.mine { border: 3px solid var(--sage-dark); }
+.map-pop { display: flex; flex-direction: column; gap: 3px; color: var(--ink) !important; text-decoration: none; font-family: "DM Sans", sans-serif; }
+.map-pop strong { font-size: 13px; }
+.map-pop span { font-size: 11px; color: var(--muted); }
+.map-pop .map-pop-cat { font-size: 9px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--sage); font-weight: 700; }
+.map-pop em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--sage-dark); margin-top: 4px; }
+.leaflet-popup-content-wrapper { border-radius: 14px; }
+
+.detail-hero { height: 250px; }
+.detail-cover .cat-cover-emoji { font-size: 96px; }
+.pending-pill { background: var(--peach-soft); color: #805a45; }
+a.info-row.info-link { color: inherit; text-decoration: none; }
+.host-meta { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.host-bio { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin-top: 11px; }
+.people-row { gap: 10px; flex-wrap: wrap; }
+.person-chip { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 9.5px; color: var(--muted); font-weight: 600; }
+.people-row .more-avatar { width: 44px; height: 44px; border-radius: 50%; margin: 0; }
+.request-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; }
+.request-row { display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px; font-size: 12px; }
+.request-row .muted-sm { margin-left: auto; }
+.where-section { border-top: 1px solid var(--line); padding: 24px 0 8px; }
+.sticky-action .primary-button { min-width: 140px; }

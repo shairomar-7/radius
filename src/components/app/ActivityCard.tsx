@@ -1,0 +1,62 @@
+import Link from "next/link";
+import type { ActivityItem } from "@/lib/app/activity-shape";
+import { cardBadge } from "@/lib/app/activity-shape";
+import { categoryStyle } from "@/lib/app/categories";
+import { fmtTime } from "@/lib/app/format";
+import { Avatar, Icon } from "./ui";
+
+export function CategoryCover({ category, className = "" }: { category: string; className?: string }) {
+  const s = categoryStyle(category);
+  return (
+    <div
+      className={`cat-cover ${className}`}
+      style={{ background: `radial-gradient(circle at 78% 28%, hsl(${s.hue} 55% 92%) 0, hsl(${s.hue} 38% 80%) 58%, hsl(${s.hue} 30% 70%) 100%)` }}
+      aria-hidden
+    >
+      <span className="cat-cover-emoji">{s.emoji}</span>
+      <span className="cat-cover-dots" />
+    </div>
+  );
+}
+
+export default function ActivityCard({ a }: { a: ActivityItem }) {
+  const badge = cardBadge(a);
+  return (
+    <Link href={`/activity/${a.id}`} className="activity-card" data-testid="activity-card">
+      <div className="card-image-wrap">
+        <CategoryCover category={a.category} className="card-image" />
+        <span className={`badge badge-${badge.tone}`}>{badge.text}</span>
+        {a.joinMode === "request" && a.myStatus === null && (
+          <span className="lock-chip" title="Host approves each request">
+            <Icon name="lock" size={12} />
+          </span>
+        )}
+      </div>
+      <div className="card-content">
+        <div className="eyebrow">
+          {a.category}
+          {a.recurrence ? ` · ${a.recurrence}` : ""}
+        </div>
+        <h3>{a.title}</h3>
+        <div className="meta-line">
+          <Icon name="calendar" size={16} />
+          {fmtTime(a.startsAt)} – {fmtTime(a.endsAt)}
+        </div>
+        <div className="meta-line">
+          <Icon name="pin" size={16} />
+          {a.venue}
+        </div>
+        <div className="card-footer">
+          <Avatar name={a.host.name} hue={a.host.hue} size={24} />
+          <span className="host-line">
+            {a.host.name.split(" ")[0]}
+            {a.host.rating !== null && <span className="host-rating">★ {a.host.rating.toFixed(1)}</span>}
+          </span>
+          <span className="spots-line">
+            {a.going}/{a.capacity} going
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
