@@ -21,7 +21,7 @@ export async function login(_prev: LoginState | undefined, form: FormData): Prom
     }
   } catch (e) {
     console.error("login failed", e);
-    return { error: "Something went wrong. Please try again.", email };
+    return { error: "Couldn't reach the app's database. Check /api/health for what's missing.", email };
   }
   if (!ok) {
     await new Promise((r) => setTimeout(r, 400));
