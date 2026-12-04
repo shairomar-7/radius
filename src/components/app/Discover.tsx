@@ -29,11 +29,13 @@ export default function Discover({
   firstName,
   home,
   initialRadius,
+  notice = null,
 }: {
   items: ActivityItem[];
   firstName: string;
   home: Home | null;
   initialRadius: number;
+  notice?: string | null;
 }) {
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
@@ -79,6 +81,17 @@ export default function Discover({
           <Icon name="plus" size={25} strokeWidth={2.2} />
         </Link>
       </header>
+
+      {notice && (
+        <div className="notice reset-notice" role="status" data-testid="reset-notice">
+          <div className="success-mark small">
+            <Icon name="check" />
+          </div>
+          <div>
+            <strong>{notice}</strong>
+          </div>
+        </div>
+      )}
 
       <section className="intro discover-intro">
         <p className="overline">Hi {firstName} · your neighborhood, your people</p>

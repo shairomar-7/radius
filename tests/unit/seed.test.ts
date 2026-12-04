@@ -152,6 +152,17 @@ describe("demo seed: Omar (presenter) is both host and regular", () => {
     }
   });
 
+  it("keeps demo targets upcoming all of the next day, whenever the demo was reset", () => {
+    for (const key of ["demo-rsvp", "demo-request"]) {
+      const a = upcoming.find((x) => x.key === key)!;
+      expect("day" in a.when && a.when.day).toBeGreaterThanOrEqual(1);
+      // Reset at 23:59 → presented next day up to 5 pm → still in the future.
+      const resetAt = new Date(2026, 11, 3, 23, 59);
+      const presentAt = new Date(2026, 11, 4, 17, 0);
+      expect(resolveStart(a.when, resetAt).getTime()).toBeGreaterThan(presentAt.getTime());
+    }
+  });
+
   it("has clean demo targets: an open event to RSVP and a request-only event, Omar in neither", () => {
     const rsvp = upcoming.find((a) => a.key === "demo-rsvp")!;
     const req = upcoming.find((a) => a.key === "demo-request")!;

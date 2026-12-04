@@ -4,6 +4,7 @@ import { fmtMonthYear, fmtRating, plural } from "@/lib/app/format";
 import { Avatar, Icon, Stars } from "@/components/app/ui";
 import ProfileTabs from "./ProfileTabs";
 import { logout } from "../../actions";
+import ResetDemo from "./ResetDemo";
 
 export const dynamic = "force-dynamic";
 
@@ -110,6 +111,8 @@ export default async function ProfilePage() {
           </ul>
         </section>
       )}
+
+      {user.is_demo && <ResetDemo />}
 
       <section className="settings">
         <h2>Account</h2>

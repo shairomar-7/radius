@@ -126,7 +126,9 @@ const UPCOMING: Spec[] = [
   { key: "omar-chess", t: "chess", p: "leonard-library", host: "omar", when: { weekday: 4, week: 0, h: 18, m: 30 }, cap: 8, mode: "request", rec: true },
   { key: "omar-photo", t: "photo-walk", p: "domino-park", host: "omar", when: { weekday: 6, week: 1, h: 16, m: 0 }, cap: 10, rec: false },
   // Demo targets
-  { key: "demo-rsvp", t: "dog-walk", p: "mccarren-dogrun", host: "sam", when: { day: 1, h: 8, m: 30 }, cap: 10 },
+  // Demo targets are tomorrow evening / in 3 days, so they're still upcoming whenever the demo is
+  // reset (even the night before) and presented (any time the next day before 5:30 pm).
+  { key: "demo-rsvp", t: "dog-walk", p: "mccarren-dogrun", host: "sam", when: { day: 1, h: 17, m: 30 }, cap: 10 },
   { key: "demo-request", t: "supper-club", p: "kitchen-havemeyer", host: "ines", when: { day: 3, h: 19, m: 30 }, cap: 10, mode: "request" },
   // Everyone else
   { key: "soccer-sat", t: "pickup-soccer", p: "mccarren-field", host: "jordan", when: { weekday: 6, week: 0, h: 10, m: 0 }, cap: 16, rec: true },
