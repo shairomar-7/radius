@@ -181,3 +181,44 @@ a.mine-row { color: inherit; text-decoration: none; }
 .history-link small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
 .mine-row.compact-activity { grid-template-columns: 54px 1fr 20px; margin-bottom: 0; }
 .detail-body .walk-line { margin-right: 8px; }
+
+/* ---- Step 4: create ---- */
+.create-screen form { display: block; }
+.field-error { display: block; color: #a1412b; font-size: 10.5px; font-weight: 600; margin-top: 6px; }
+.field-error.under-grid { margin: -8px 0 14px; }
+.field-hint { color: var(--muted); font-size: 11px; margin: 2px 0 0; }
+.field input[aria-invalid="true"] { border-color: #d9967e; }
+.cat-picker { display: flex; flex-wrap: wrap; gap: 7px; }
+.cat-option { display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--white); font-size: 11.5px; font-weight: 700; color: var(--ink); }
+.cat-option.on { background: hsl(var(--h) 45% 88%); border-color: hsl(var(--h) 35% 55%); color: hsl(var(--h) 40% 22%); }
+.select-input { width: 100%; height: 52px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); padding: 0 14px; font: inherit; font-size: 13px; color: var(--ink); }
+.place-list { display: grid; gap: 8px; }
+.place-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--white); text-align: left; }
+.place-option.on { border: 2px solid var(--sage-dark); padding: 10px 12px; background: #f3f6f2; }
+.place-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.place-main strong { font-size: 12px; }
+.place-main small { color: var(--muted); font-size: 10px; }
+.place-dist { margin-left: auto; color: var(--sage-dark); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.custom-place { display: grid; gap: 8px; margin-top: 10px; }
+.custom-place input { height: 46px; border: 1px solid var(--line); border-radius: 13px; padding: 0 13px; font: inherit; font-size: 12.5px; background: var(--white); }
+.pin-picker { cursor: crosshair; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg2 button { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--white); text-align: left; }
+.seg2 button.on { border: 2px solid var(--sage-dark); padding: 11px; background: #f3f6f2; }
+.seg2 strong { display: block; font-size: 12px; }
+.seg2 small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+.toggle-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); margin: 6px 0 10px; cursor: pointer; }
+.toggle-row strong { display: block; font-size: 12.5px; }
+.toggle-row small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+.toggle-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-ui { flex: none; width: 44px; height: 26px; border-radius: 99px; background: #dcd9cf; position: relative; transition: background .2s; }
+.switch-ui::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: left .2s; }
+.toggle-row input:checked + .switch-ui { background: var(--sage-dark); }
+.toggle-row input:checked + .switch-ui::after { left: 21px; }
+.toggle-row input:focus-visible + .switch-ui { outline: 3px solid rgba(79,111,96,.35); outline-offset: 2px; }
+.mini-preview .mini-cover { width: 82px; height: 82px; border-radius: 15px; }
+.mini-preview .mini-cover .cat-cover-emoji { font-size: 34px; }
+a.secondary-button, .success-screen a.primary-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.success-screen .mini-preview { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 14px; padding: 12px; text-align: left; }
+.success-screen .mini-preview > div:last-child { padding: 0; }
+.success-screen .mini-preview > .cat-cover { padding: 0; display: grid; place-items: center; }

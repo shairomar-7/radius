@@ -1,14 +1,11 @@
-export default function Page() {
-  return (
-    <main className="screen-content simple-page">
-      <p className="overline">Coming next</p>
-      <h1>Host an activity</h1>
-      <div className="notice">
-        <div>
-          <strong>Not built yet</strong>
-          <p>The create-an-event form lands here in Step 4.</p>
-        </div>
-      </div>
-    </main>
-  );
+import { requireUser } from "@/lib/auth/require";
+import { homeOf } from "@/lib/app/activities";
+import { defaultForm } from "@/lib/app/create-shape";
+import CreateForm from "./CreateForm";
+
+export const dynamic = "force-dynamic";
+
+export default async function CreatePage() {
+  const user = await requireUser();
+  return <CreateForm defaults={defaultForm()} home={homeOf(user)} />;
 }

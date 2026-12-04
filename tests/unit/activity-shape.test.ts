@@ -105,6 +105,8 @@ describe("badges and the main button", () => {
   it("hides the bottom nav only on full-screen detail views", () => {
     expect(hideNavOn("/activity/123")).toBe(true);
     expect(hideNavOn("/activities")).toBe(false);
+    expect(hideNavOn("/create")).toBe(true);
+    expect(hideNavOn("/create/done/x")).toBe(true);
     expect(hideNavOn("/")).toBe(false);
   });
 });
