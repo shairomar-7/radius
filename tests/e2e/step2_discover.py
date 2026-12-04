@@ -7,8 +7,9 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
 
 async def set_radius(pg, miles):
-    # React-controlled range input: use the native setter so onChange fires.
-    await pg.evaluate("""(v) => { const el = document.querySelector('#radius');
+    # Log-scale slider (0..1000 ↔ 0.1..10 mi). React-controlled: use the native setter so onChange fires.
+    await pg.evaluate("""(mi) => { const v = Math.round(Math.log(mi / 0.1) / Math.log(100) * 1000);
+      const el = document.querySelector('#radius');
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       set.call(el, String(v)); el.dispatchEvent(new Event('input', { bubbles: true })); }""", miles)
     await pg.wait_for_timeout(700)  # zoom animation + debounce
@@ -82,6 +83,10 @@ async def run(viewport, label, mobile=False):
         assert n1 <= 30, n1
         gap1 = await pin_gap(pg, "Neighborhood Supper Club")
         assert gap1 > gap2, (gap1, gap2)            # zoomed in
+        await set_radius(pg, 0.1)                    # right on your block
+        await expect(pg.locator("[data-testid=radius-value]")).to_have_text("0.1 mi")
+        await expect(cards).to_have_count(2)
+        if SHOTS: await pg.screenshot(path=f"{SHOTS}/{label}-map-0.1mi.png")
         await set_radius(pg, 3)
         await pg.wait_for_timeout(900)              # debounced save
         await pg.reload()

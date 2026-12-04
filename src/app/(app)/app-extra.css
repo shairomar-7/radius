@@ -139,3 +139,6 @@ a.info-row.info-link { color: inherit; text-decoration: none; }
 .farther-hint { text-align: center; color: var(--muted); font-size: 11px; padding: 6px 12px 4px; }
 /* soften OSM's bright default palette to sit with the sage/cream design */
 .activity-map .leaflet-tile-pane { filter: saturate(0.55) contrast(0.95) brightness(1.04) sepia(0.08); }
+.radius-scale { position: relative; height: 13px; display: block; margin: 0 12px; }
+.radius-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.radius-scale span:last-child { transform: translateX(-80%); }

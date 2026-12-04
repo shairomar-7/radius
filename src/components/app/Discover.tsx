@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { ActivityItem, WhenFilter } from "@/lib/app/activity-shape";
 import { filterActivities, groupByDay } from "@/lib/app/activity-shape";
 import { CATEGORIES } from "@/lib/app/categories";
-import { RADIUS_MAX, RADIUS_MIN, RADIUS_STEP } from "@/lib/app/geo";
+import { fmtRadius, milesToSlider, SLIDER_STEPS, sliderToMiles } from "@/lib/app/geo";
 import { saveRadius } from "@/app/(app)/(main)/radius-action";
 import type { Home } from "./ActivityMap";
 import ActivityCard from "./ActivityCard";
@@ -95,7 +95,7 @@ export default function Discover({
           <div className="radius-card">
             <div className="radius-top">
               <label htmlFor="radius">
-                Within <strong data-testid="radius-value">{radius % 1 ? radius.toFixed(1) : radius} mi</strong> of home
+                Within <strong data-testid="radius-value">{fmtRadius(radius)}</strong> of home
               </label>
               <span className="radius-count">
                 {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
@@ -104,17 +104,21 @@ export default function Discover({
             <input
               id="radius"
               type="range"
-              min={RADIUS_MIN}
-              max={RADIUS_MAX}
-              step={RADIUS_STEP}
-              value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
-              aria-label="Search radius in miles"
-              style={{ ["--fill" as string]: `${((radius - RADIUS_MIN) / (RADIUS_MAX - RADIUS_MIN)) * 100}%` }}
+              min={0}
+              max={SLIDER_STEPS}
+              step={1}
+              value={milesToSlider(radius)}
+              onChange={(e) => setRadius(sliderToMiles(Number(e.target.value)))}
+              aria-label="Search radius"
+              aria-valuetext={fmtRadius(radius)}
+              style={{ ["--fill" as string]: `${(milesToSlider(radius) / SLIDER_STEPS) * 100}%` }}
             />
-            <div className="radius-scale">
-              <span>{RADIUS_MIN} mi</span>
-              <span>{RADIUS_MAX} mi</span>
+            <div className="radius-scale" aria-hidden>
+              {[0.1, 0.5, 1, 2, 5, 10].map((m) => (
+                <span key={m} style={{ left: `${(milesToSlider(m) / SLIDER_STEPS) * 100}%` }}>
+                  {m === 10 ? "10 mi" : m}
+                </span>
+              ))}
             </div>
           </div>
         )}
@@ -138,7 +142,7 @@ export default function Discover({
 
       <div className="section-heading">
         <div>
-          <p className="overline">{home ? `Within ${radius} mi of home` : "Near you"}</p>
+          <p className="overline">{home ? `Within ${fmtRadius(radius)} of home` : "Near you"}</p>
           <h2>
             {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
           </h2>
