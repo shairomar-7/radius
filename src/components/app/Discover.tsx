@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { ActivityItem, WhenFilter } from "@/lib/app/activity-shape";
-import { filterActivities, groupByDay } from "@/lib/app/activity-shape";
+import type { ActivityItem, SortKey, WhenFilter } from "@/lib/app/activity-shape";
+import { filterActivities, groupByDay, SORTS, sortActivities } from "@/lib/app/activity-shape";
 import { CATEGORIES } from "@/lib/app/categories";
 import { fmtRadius, milesToSlider, SLIDER_STEPS, sliderToMiles } from "@/lib/app/geo";
 import { saveRadius } from "@/app/(app)/(main)/radius-action";
@@ -38,7 +38,9 @@ export default function Discover({
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [when, setWhen] = useState<WhenFilter>("all");
-  const [radius, setRadius] = useState(initialRadius);
+  const [radius, setRadius] = useState(initialRadius); // shared by Map and List
+  const [view, setView] = useState<"map" | "list">("map");
+  const [sort, setSort] = useState<SortKey>("soonest");
 
   // Remember the radius, debounced so dragging the slider doesn't spam the server.
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,6 +56,7 @@ export default function Discover({
   const maxMiles = home ? radius : undefined;
   const filtered = useMemo(() => filterActivities(items, { category, query, when, maxMiles }), [items, category, query, when, maxMiles]);
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
+  const sorted = useMemo(() => sortActivities(filtered, sort), [filtered, sort]);
   const outside = home ? filterActivities(items, { category, query, when }).length - filtered.length : 0;
   const clear = () => {
     setCategory("All");
@@ -89,40 +92,37 @@ export default function Discover({
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search activities, places or hosts" aria-label="Search" />
       </label>
 
-      <div className="map-wrap">
-        <ActivityMap items={filtered} home={home} radiusMi={home ? radius : null} height={340} />
-        {home && (
-          <div className="radius-card">
-            <div className="radius-top">
-              <label htmlFor="radius">
-                Within <strong data-testid="radius-value">{fmtRadius(radius)}</strong> of home
-              </label>
-              <span className="radius-count">
-                {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
-              </span>
-            </div>
-            <input
-              id="radius"
-              type="range"
-              min={0}
-              max={SLIDER_STEPS}
-              step={1}
-              value={milesToSlider(radius)}
-              onChange={(e) => setRadius(sliderToMiles(Number(e.target.value)))}
-              aria-label="Search radius"
-              aria-valuetext={fmtRadius(radius)}
-              style={{ ["--fill" as string]: `${(milesToSlider(radius) / SLIDER_STEPS) * 100}%` }}
-            />
-            <div className="radius-scale" aria-hidden>
-              {[0.1, 0.5, 1, 2, 5, 10].map((m) => (
-                <span key={m} style={{ left: `${(milesToSlider(m) / SLIDER_STEPS) * 100}%` }}>
-                  {m === 10 ? "10 mi" : m}
-                </span>
-              ))}
-            </div>
+      {home && (
+        <div className="radius-card">
+          <div className="radius-top">
+            <label htmlFor="radius">
+              Within <strong data-testid="radius-value">{fmtRadius(radius)}</strong> of home
+            </label>
+            <span className="radius-count">
+              {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
+            </span>
           </div>
-        )}
-      </div>
+          <input
+            id="radius"
+            type="range"
+            min={0}
+            max={SLIDER_STEPS}
+            step={1}
+            value={milesToSlider(radius)}
+            onChange={(e) => setRadius(sliderToMiles(Number(e.target.value)))}
+            aria-label="Search radius"
+            aria-valuetext={fmtRadius(radius)}
+            style={{ ["--fill" as string]: `${(milesToSlider(radius) / SLIDER_STEPS) * 100}%` }}
+          />
+          <div className="radius-scale" aria-hidden>
+            {[0.1, 0.5, 1, 2, 5, 10].map((m) => (
+              <span key={m} style={{ left: `${(milesToSlider(m) / SLIDER_STEPS) * 100}%` }}>
+                {m === 10 ? "10 mi" : m}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="category-row" role="group" aria-label="Category">
         {["All", ...CATEGORIES].map((c) => (
@@ -147,35 +147,69 @@ export default function Discover({
             {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
           </h2>
         </div>
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">
-            <Icon name="search" />
-          </div>
-          <h3>Nothing matches just yet</h3>
-          <p>{outside > 0 ? `${outside} more ${outside === 1 ? "is" : "are"} a bit farther out. Try widening your radius.` : "Try another category or time, or clear your search."}</p>
-          <button className="text-button" onClick={clear}>
-            Clear filters
+        <div className="view-toggle" role="tablist" aria-label="View">
+          <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>
+            Map
+          </button>
+          <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>
+            List
           </button>
         </div>
-      ) : (
-        <div className="feed">
-          {groups.map((g) => (
-            <section key={g.label} className="day-group">
-              <h3 className="day-label">{g.label}</h3>
-              {g.items.map((a) => (
-                <ActivityCard key={a.id} a={a} />
+      </div>
+
+      {/* The map stays mounted in List view (hidden), so switching back is instant and keeps its state. */}
+      <div className="map-wrap" hidden={view !== "map"}>
+        <ActivityMap items={filtered} home={home} radiusMi={home ? radius : null} height={380} visible={view === "map"} />
+        <p className="map-hint">
+          {filtered.length === 0 ? "No activities in this radius. Slide it wider." : "Tap a pin to see the activity. Pins with a dark ring are yours."}
+          {outside > 0 && filtered.length > 0 ? ` ${outside} more farther out.` : ""}
+        </p>
+      </div>
+
+      {view === "list" && (
+        <>
+          <div className="sort-row">
+            <label htmlFor="sort">Sort by</label>
+            <select id="sort" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              {SORTS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
               ))}
-            </section>
-          ))}
-          {outside > 0 && (
-            <p className="farther-hint">
-              {outside} more {outside === 1 ? "activity is" : "activities are"} farther out. Slide the radius up to see {outside === 1 ? "it" : "them"}.
-            </p>
+            </select>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">
+                <Icon name="search" />
+              </div>
+              <h3>Nothing matches just yet</h3>
+              <p>{outside > 0 ? `${outside} more ${outside === 1 ? "is" : "are"} a bit farther out. Try widening your radius.` : "Try another category or time, or clear your search."}</p>
+              <button className="text-button" onClick={clear}>
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <div className="feed">
+              {sort === "soonest"
+                ? groups.map((g) => (
+                    <section key={g.label} className="day-group">
+                      <h3 className="day-label">{g.label}</h3>
+                      {g.items.map((a) => (
+                        <ActivityCard key={a.id} a={a} />
+                      ))}
+                    </section>
+                  ))
+                : sorted.map((a) => <ActivityCard key={a.id} a={a} showDate />)}
+              {outside > 0 && (
+                <p className="farther-hint">
+                  {outside} more {outside === 1 ? "activity is" : "activities are"} farther out. Slide the radius up to see {outside === 1 ? "it" : "them"}.
+                </p>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
     </main>
   );

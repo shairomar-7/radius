@@ -2,9 +2,16 @@ import Link from "next/link";
 import type { ActivityItem } from "@/lib/app/activity-shape";
 import { cardBadge } from "@/lib/app/activity-shape";
 import { categoryStyle } from "@/lib/app/categories";
-import { fmtTime } from "@/lib/app/format";
+import { fmtShort, fmtTime } from "@/lib/app/format";
+import { dayLabel } from "@/lib/app/activity-shape";
 import { fmtMiles } from "@/lib/app/geo";
 import { Avatar, Icon } from "./ui";
+
+/** "Today" / "Tomorrow" / "Sat, Dec 5" for flat (non-grouped) lists. */
+function relDay(iso: string) {
+  const l = dayLabel(iso);
+  return l === "Today" || l === "Tomorrow" ? l : `${l.split(",")[0].slice(0, 3)}, ${fmtShort(iso)}`;
+}
 
 export function CategoryCover({ category, className = "" }: { category: string; className?: string }) {
   const s = categoryStyle(category);
@@ -20,7 +27,7 @@ export function CategoryCover({ category, className = "" }: { category: string; 
   );
 }
 
-export default function ActivityCard({ a }: { a: ActivityItem }) {
+export default function ActivityCard({ a, showDate = false }: { a: ActivityItem; showDate?: boolean }) {
   const badge = cardBadge(a);
   return (
     <Link href={`/activity/${a.id}`} className="activity-card" data-testid="activity-card">
@@ -41,6 +48,7 @@ export default function ActivityCard({ a }: { a: ActivityItem }) {
         <h3>{a.title}</h3>
         <div className="meta-line">
           <Icon name="calendar" size={16} />
+          {showDate ? `${relDay(a.startsAt)} · ` : ""}
           {fmtTime(a.startsAt)} – {fmtTime(a.endsAt)}
         </div>
         <div className="meta-line">

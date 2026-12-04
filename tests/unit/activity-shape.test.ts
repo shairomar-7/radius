@@ -126,3 +126,29 @@ describe("distance and radius", () => {
     expect(filterActivities([a], { category: "All", query: "", when: "all", maxMiles: 1 })).toHaveLength(1);
   });
 });
+
+import { sortActivities, SORTS } from "@/lib/app/activity-shape";
+
+describe("sorting", () => {
+  const mk = (id: string, o: Partial<ActivityItem>) => item({ id, ...o });
+  const base = [
+    mk("a", { startsAt: "2026-12-05T15:00:00Z", distanceMi: 0.9, going: 3, spotsLeft: 7, createdAt: "2026-11-01T00:00:00Z", host: { id: "h1", name: "A", hue: 1, rating: 4.6, reviews: 10 } }),
+    mk("b", { startsAt: "2026-12-04T15:00:00Z", distanceMi: 0.2, going: 8, spotsLeft: 2, createdAt: "2026-12-03T00:00:00Z", host: { id: "h2", name: "B", hue: 1, rating: 4.9, reviews: 3 } }),
+    mk("c", { startsAt: "2026-12-06T15:00:00Z", distanceMi: null, going: 5, spotsLeft: 9, createdAt: "2026-11-15T00:00:00Z", host: { id: "h3", name: "C", hue: 1, rating: null, reviews: 0 } }),
+    mk("d", { startsAt: "2026-12-04T12:00:00Z", distanceMi: 0.2, going: 5, spotsLeft: 9, createdAt: "2026-11-15T00:00:00Z", host: { id: "h4", name: "D", hue: 1, rating: 4.9, reviews: 30 } }),
+  ];
+  const ids = (k: Parameters<typeof sortActivities>[1]) => sortActivities(base, k).map((x) => x.id);
+
+  it("sorts by date, earliest first", () => expect(ids("soonest")).toEqual(["d", "b", "a", "c"]));
+  it("sorts by distance, closest first; unknown distance last; ties → sooner first", () => expect(ids("closest")).toEqual(["d", "b", "a", "c"]));
+  it("sorts by host rating, best first; more reviews break ties; unrated last", () => expect(ids("rating")).toEqual(["d", "b", "a", "c"]));
+  it("sorts by people going, most first", () => expect(ids("popular")).toEqual(["b", "d", "c", "a"]));
+  it("sorts by spots open, most first", () => expect(ids("spots")).toEqual(["d", "c", "a", "b"]));
+  it("sorts by newly added", () => expect(ids("newest")).toEqual(["b", "d", "c", "a"]));
+  it("doesn't mutate the input and offers every sort in the menu", () => {
+    const before = base.map((x) => x.id);
+    sortActivities(base, "popular");
+    expect(base.map((x) => x.id)).toEqual(before);
+    expect(SORTS.map((s) => s.key)).toEqual(["soonest", "closest", "rating", "popular", "spots", "newest"]);
+  });
+});

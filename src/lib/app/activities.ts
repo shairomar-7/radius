@@ -8,7 +8,7 @@ export function homeOf(u: { home_lat: number | null; home_lng: number | null }):
 }
 
 const COLS =
-  "id, title, description, category, starts_at, ends_at, venue_name, address, lat, lng, neighborhood, capacity, join_mode, recurrence, status, host_id, " +
+  "id, title, description, category, starts_at, ends_at, venue_name, address, lat, lng, neighborhood, capacity, join_mode, recurrence, status, host_id, created_at, " +
   "host:users!activities_host_id_fkey (id, display_name, avatar_hue), attendances (user_id, status)";
 
 async function ratingsFor(hostIds: string[]) {

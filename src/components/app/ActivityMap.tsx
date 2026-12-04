@@ -30,12 +30,14 @@ export default function ActivityMap({
   height = 460,
   home = null,
   radiusMi = null,
+  visible = true,
 }: {
   items: Pin[];
   single?: boolean;
   height?: number;
   home?: Home | null;
   radiusMi?: number | null;
+  visible?: boolean; // the map stays mounted while hidden (List view); refit when shown again
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -43,6 +45,8 @@ export default function ActivityMap({
   const circle = useRef<L.Circle | null>(null);
   const homeMarker = useRef<L.Marker | null>(null);
   const radiusMode = !single && !!home && radiusMi !== null;
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -56,6 +60,9 @@ export default function ActivityMap({
       zoomAnimation: !single,
       fadeAnimation: !single,
       markerZoomAnimation: !single,
+      // No keyboard handler: it focuses the map on mousedown, which makes the page scroll the map
+      // into view mid-tap — the tap then lands elsewhere and pin popups never open.
+      keyboard: false,
       zoomSnap: 0.25, // smooth zoom steps as the radius slider moves
       zoomDelta: 0.5,
     }).fitBounds([
@@ -68,6 +75,7 @@ export default function ActivityMap({
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
+    (el.current as unknown as { _rxMap?: L.Map })._rxMap = map.current; // handle for e2e tests
     return () => {
       // Stop any pan/zoom animation (e.g. a popup auto-panning) before tearing down, or Leaflet
       // throws "_leaflet_pos of undefined" when the List tab unmounts the map mid-animation.
@@ -152,9 +160,18 @@ export default function ActivityMap({
       m.fitBounds(circle.current.getBounds(), { padding: [10, 10], animate: false });
     } else {
       circle.current.setRadius(meters);
-      m.fitBounds(circle.current.getBounds(), { padding: [10, 10], animate: true, duration: 0.35 });
+      // While hidden (List view) just resize the circle; it's re-framed when the map is shown.
+      if (visibleRef.current) m.fitBounds(circle.current.getBounds(), { padding: [10, 10], animate: true, duration: 0.35 });
     }
   }, [radiusMode, home, radiusMi]);
 
-  return <div ref={el} className={`activity-map ${single ? "single" : ""}`} style={{ height }} data-testid="activity-map" />;
+  // Coming back from List view: Leaflet measured a hidden (0×0) box, so re-measure and re-frame.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !visible) return;
+    m.invalidateSize({ animate: false });
+    if (circle.current) m.fitBounds(circle.current.getBounds(), { padding: [10, 10], animate: false });
+  }, [visible]);
+
+  return <div ref={el} className={`activity-map ${single ? "single" : ""}`} style={{ height, display: visible ? undefined : "none" }} data-testid="activity-map" />;
 }

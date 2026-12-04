@@ -20,6 +20,7 @@ export interface RawListActivity {
   recurrence: string | null;
   status: string;
   host_id: string;
+  created_at?: string;
   host: { id: string; display_name: string; avatar_hue: number } | null;
   attendances: { user_id: string; status: string }[];
 }
@@ -43,6 +44,7 @@ export interface ActivityItem {
   requests: number;
   joinMode: "open" | "request";
   recurrence: string | null;
+  createdAt: string;
   host: { id: string; name: string; hue: number; rating: number | null; reviews: number };
   myStatus: MyStatus;
 }
@@ -79,6 +81,7 @@ export function shapeActivity(a: RawListActivity, userId: string, hostRatings: M
     requests,
     joinMode: a.join_mode,
     recurrence: a.recurrence,
+    createdAt: a.created_at ?? a.starts_at,
     host: { id: a.host_id, name: a.host?.display_name ?? "Host", hue: a.host?.avatar_hue ?? 150, rating: hr.rating, reviews: hr.reviews },
     myStatus,
   };
@@ -187,4 +190,35 @@ export function primaryAction(a: ActivityItem, now = new Date()): PrimaryAction 
   if (a.myStatus === "declined") return "declined";
   if (a.spotsLeft === 0) return "full";
   return a.joinMode === "open" ? "rsvp" : "request";
+}
+
+export type SortKey = "soonest" | "closest" | "rating" | "popular" | "spots" | "newest";
+
+export const SORTS: { key: SortKey; label: string }[] = [
+  { key: "soonest", label: "Soonest" },
+  { key: "closest", label: "Closest to home" },
+  { key: "rating", label: "Top-rated host" },
+  { key: "popular", label: "Most people going" },
+  { key: "spots", label: "Most spots open" },
+  { key: "newest", label: "Newly added" },
+];
+
+/** Sort a copy of the list. Ties (and missing values, which go last) fall back to soonest first. */
+export function sortActivities(items: ActivityItem[], key: SortKey): ActivityItem[] {
+  const bySoonest = (a: ActivityItem, b: ActivityItem) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id);
+  const nullsLast = (x: number | null, y: number | null, desc: boolean) => {
+    if (x === null && y === null) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return desc ? y - x : x - y;
+  };
+  const cmp: Record<SortKey, (a: ActivityItem, b: ActivityItem) => number> = {
+    soonest: () => 0,
+    closest: (a, b) => nullsLast(a.distanceMi, b.distanceMi, false),
+    rating: (a, b) => nullsLast(a.host.rating, b.host.rating, true) || b.host.reviews - a.host.reviews,
+    popular: (a, b) => b.going - a.going,
+    spots: (a, b) => b.spotsLeft - a.spotsLeft,
+    newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
+  };
+  return [...items].sort((a, b) => cmp[key](a, b) || bySoonest(a, b));
 }
